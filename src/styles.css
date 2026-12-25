@@ -2211,6 +2211,23 @@ table.grid th.num {
   box-shadow: 0 1px 3px rgba(0,0,0,0.35);
 }
 
+.bl-pregnancy-badge {
+  display: inline-block;
+  margin-left: 5px;
+  background: #ff4fa3;
+  border: 1.5px solid #fff;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 1px 4px;
+  border-radius: 4px;
+  vertical-align: middle;
+  position: relative;
+  z-index: 3;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.35);
+}
+
 .bl-nominate-badge {
   display: inline-block;
   margin-left: 5px;

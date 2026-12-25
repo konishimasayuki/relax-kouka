@@ -584,6 +584,11 @@ export default function TimeBoardGrid({
                     >
                       <div className="bl-course">
                         {courseLbl}
+                        {r.pregnancy && (
+                          <span className="bl-pregnancy-badge" title="妊婦">
+                            妊
+                          </span>
+                        )}
                         {r.nominate && (
                           <span className="bl-nominate-badge" title="指名あり">
                             指
@@ -718,6 +723,11 @@ export default function TimeBoardGrid({
                   >
                     <div className="bl-course">
                       {courseLbl}
+                      {r.pregnancy && (
+                        <span className="bl-pregnancy-badge" title="妊婦">
+                          妊
+                        </span>
+                      )}
                       {r.nominate && (
                         <span className="bl-nominate-badge" title="指名あり">
                           指
