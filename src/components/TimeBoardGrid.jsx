@@ -14,6 +14,7 @@ const END_HOUR = 24; // 表示ラベルは 11〜23
 const CLOSE_MIN = 23 * 60 + 40; // 閉店時刻(23:40)。これ以降は全レーン共通でグレー表示にする
 const STAFF_COL_W = 96;
 const ROW_H = 52; // .tb-row の高さ（styles.cssと一致させること）
+const PC_QUERY = "(min-width: 900px) and (pointer: fine)"; // 右端の名前欄はパソコンのみ
 const STAY_GAP_LIMIT = 60; // 分。同じ場所でもこれ以上空いたら一度戻ったとみなし移動を入れる
 
 function toMin(hhmm) {
@@ -73,7 +74,16 @@ export default function TimeBoardGrid({
   onAcceptBookingRequest,
   onAcceptBookingRequestDrop,
 }) {
-  const HOUR_W = hourWidth;
+  const [isPC, setIsPC] = useState(() => window.matchMedia(PC_QUERY).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(PC_QUERY);
+    const onChange = () => setIsPC(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  // パソコンは右端にも名前欄を出すぶん、時間の幅を少し詰めて全体の横幅を変えない
+  const HOUR_W = isPC ? hourWidth - STAFF_COL_W / (END_HOUR - START_HOUR) : hourWidth;
+  const laneFlex = isPC ? "0 0 auto" : undefined;
   const MIN_W = HOUR_W / 60;
 
   // 現在時刻のガイドライン用（表示中の日付が今日の場合のみ表示）。
@@ -469,7 +479,7 @@ export default function TimeBoardGrid({
         </div>
       )}
       <div className="tb-scroll">
-      <div className="tb" style={{ minWidth: STAFF_COL_W + laneW }}>
+      <div className="tb" style={{ minWidth: STAFF_COL_W + laneW + (isPC ? STAFF_COL_W : 0) }}>
         {showNowLine && (
           <div
             className="tb-now-line"
@@ -486,6 +496,7 @@ export default function TimeBoardGrid({
               {h}
             </div>
           ))}
+          {isPC && <div className="tb-bedcol-end" style={{ width: STAFF_COL_W }} />}
         </div>
 
         {staffIdsToday.map((staffId) => {
@@ -513,7 +524,7 @@ export default function TimeBoardGrid({
                   {staffName(staffId)}
                 </span>
               </div>
-              <div className="tb-lane" style={{ width: laneW }}>
+              <div className="tb-lane" style={{ width: laneW, flex: laneFlex }}>
                 <div className="tb-closed" style={fillStyle(CLOSE_MIN, END_HOUR * 60)} />
                 {offDuty.map((o, i) => (
                   <div className="tb-offduty" key={`o${i}`} style={fillStyle(o.start, o.end)} />
@@ -645,6 +656,18 @@ export default function TimeBoardGrid({
                   ];
                 })}
               </div>
+              {isPC && (
+                <div
+                  className={`tb-bed tb-bed-end ${attendanceMap[staffId]?.checkInTime ? "" : "not-checked-in"}`}
+                  style={{ width: STAFF_COL_W }}
+                  onClick={() => onStaffClick?.(staffId)}
+                >
+                  <span className="b-name">
+                    <span className="b-name-dot" style={{ background: staffColor(staffId, staff) }} />
+                    {staffName(staffId)}
+                  </span>
+                </div>
+              )}
             </div>
           );
         })}
@@ -654,7 +677,7 @@ export default function TimeBoardGrid({
             <div className="tb-bed" style={{ width: STAFF_COL_W }}>
               <span className="b-name muted">未定</span>
             </div>
-            <div className="tb-lane" style={{ width: laneW }}>
+            <div className="tb-lane" style={{ width: laneW, flex: laneFlex }}>
               <div className="tb-closed" style={fillStyle(CLOSE_MIN, END_HOUR * 60)} />
               {gridMarks.map((g, i) => (
                 <div
@@ -772,6 +795,11 @@ export default function TimeBoardGrid({
                 ];
               })}
             </div>
+            {isPC && (
+              <div className="tb-bed tb-bed-end" style={{ width: STAFF_COL_W }}>
+                <span className="b-name muted">未定</span>
+              </div>
+            )}
           </div>
         )}
 
@@ -783,7 +811,7 @@ export default function TimeBoardGrid({
             <div className="tb-bed" style={{ width: STAFF_COL_W }}>
               <span className="b-name muted">予約申請</span>
             </div>
-            <div className="tb-lane" style={{ width: laneW }}>
+            <div className="tb-lane" style={{ width: laneW, flex: laneFlex }}>
               <div className="tb-closed" style={fillStyle(CLOSE_MIN, END_HOUR * 60)} />
               {gridMarks.map((g, i) => (
                 <div
@@ -814,6 +842,11 @@ export default function TimeBoardGrid({
                 );
               })}
             </div>
+            {isPC && (
+              <div className="tb-bed tb-bed-end" style={{ width: STAFF_COL_W }}>
+                <span className="b-name muted">予約申請</span>
+              </div>
+            )}
           </div>
         )}
       </div>

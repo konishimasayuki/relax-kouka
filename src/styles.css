@@ -2593,3 +2593,13 @@ body.pdf-capture .sheet-table select {
   -webkit-appearance: none;
   appearance: none;
 }
+
+/* ---------- タイムボード右端の名前欄（パソコンのみ） ---------- */
+.tb-bed.tb-bed-end {
+  position: static;
+  border-right: none;
+  border-left: 2px solid var(--border);
+}
+.tb-bedcol-end {
+  flex: 0 0 auto;
+}
