@@ -2670,3 +2670,26 @@ body.pdf-capture .sheet-table select {
 .tb-bed {
   z-index: 4; /* 横スクロール時に予約ブロックが名前欄の上に出ないようにする */
 }
+
+/* 請求書は31日ある月でも必ず「BODY RECESS 1枚＋Spa the Ceada 1枚」のA4縦2枚にする。
+   画面用の行の高さ(31px≒8.2mm)のままだと1枚に入らないため、印刷時は詰める。
+   余白の広いプリンター設定やヘッダー印字ありでも入るよう、下に余裕を持たせている。 */
+@media print {
+  .payroll-sheet {
+    margin: 0 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .payroll-sheet + .payroll-sheet {
+    break-before: page;
+    page-break-before: always;
+  }
+  .payroll-sheet .payroll-table td {
+    height: 5.6mm !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  .payroll-sheet .payroll-table th {
+    height: auto !important;
+  }
+}
