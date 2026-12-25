@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api } from "./api.js";
+import BookingSoundWatcher from "./components/BookingSoundWatcher.jsx";
 import Layout from "./components/Layout.jsx";
 import CustomerRoster from "./pages/CustomerRoster.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
@@ -167,6 +168,7 @@ export default function App() {
       >
         {ready ? <PageComp /> : <div className="empty">読み込み中…</div>}
       </Layout>
+      <BookingSoundWatcher />
     </AppCtx.Provider>
   );
 }

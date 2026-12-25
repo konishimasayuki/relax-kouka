@@ -1,5 +1,6 @@
 import BookingStopPanel from "../components/BookingStopPanel.jsx";
 import NotificationBell from "../components/NotificationBell.jsx";
+import SoundSettingCard from "../components/SoundSettingCard.jsx";
 
 // 管理者専用の「設定」ページとは別に、占い師個人ログイン・一般スタッフも含めて
 // 誰でもアクセスできる、プッシュ通知のオン/オフだけに絞った軽量ページ。
@@ -9,6 +10,8 @@ export default function NotifySettings() {
       <div className="page-head">
         <h2>通知設定</h2>
       </div>
+
+      <SoundSettingCard />
 
       <div className="card">
         <h3 style={{ fontSize: 15, margin: "0 0 4px" }}>プッシュ通知設定</h3>

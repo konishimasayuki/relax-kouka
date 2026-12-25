@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PAYMENTS, api, sortByOrder, staffDisplayName, todayStr } from "../api.js";
+import BookingSoundWatcher from "../components/BookingSoundWatcher.jsx";
 import TimeBoardGrid from "../components/TimeBoardGrid.jsx";
 import TimeInput10 from "../components/TimeInput10.jsx";
 import Login from "./Login.jsx";
@@ -757,6 +758,7 @@ export default function BoardView() {
           </div>
         </div>
       )}
+      <BookingSoundWatcher />
     </div>
   );
 }

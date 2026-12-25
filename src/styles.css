@@ -2603,3 +2603,37 @@ body.pdf-capture .sheet-table select {
 .tb-bedcol-end {
   flex: 0 0 auto;
 }
+
+/* ---------- 新しい予約のお知らせ（パソコン） ---------- */
+.booking-toast {
+  position: fixed;
+  top: 64px;
+  right: 16px;
+  z-index: 1000;
+  width: 340px;
+  max-height: 60vh;
+  overflow-y: auto;
+  background: #fff;
+  border: 3px solid #d9822b;
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+  padding: 14px 16px;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.booking-toast strong {
+  display: block;
+  font-size: 15px;
+}
+.booking-toast .btn {
+  margin-top: 8px;
+}
+.booking-toast-muted {
+  color: #c0392b;
+  font-weight: 700;
+}
+@media print {
+  .booking-toast {
+    display: none;
+  }
+}
