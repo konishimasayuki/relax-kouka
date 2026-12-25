@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useApp } from "../App.jsx";
 import { api, staffColor, todayStr } from "../api.js";
+import { dayColorClass } from "../holidays.js";
 import TimeInput10 from "../components/TimeInput10.jsx";
 import { overlayClose } from "../modalUtils.js";
 
@@ -331,8 +332,10 @@ export default function Shift() {
           </button>
         </div>
         <div className="shift-cal-head">
-          {WEEK_LABEL.map((w) => (
-            <div key={w}>{w}</div>
+          {WEEK_LABEL.map((w, i) => (
+            <div key={w} className={i === 6 ? "sun" : i === 5 ? "sat" : ""}>
+              {w}
+            </div>
           ))}
         </div>
         <div className="shift-cal-grid shift-cal-grid-week">
@@ -344,7 +347,7 @@ export default function Shift() {
                 className={`shift-cal-cell ${d.dateStr === date ? "today" : ""}`}
                 onClick={() => setDate(d.dateStr)}
               >
-                <div className="cal-date">{d.day}</div>
+                <div className={`cal-date ${dayColorClass(d.dateStr)}`}>{d.day}</div>
                 {list.map((s) => (
                   <div key={s.id} className="cal-shift" style={{ color: staffColor(s.staffId, staff) }}>
                     {staffName(s.staffId)}
@@ -369,8 +372,10 @@ export default function Shift() {
           </button>
         </div>
         <div className="shift-cal-head">
-          {WEEK_LABEL.map((w) => (
-            <div key={w}>{w}</div>
+          {WEEK_LABEL.map((w, i) => (
+            <div key={w} className={i === 6 ? "sun" : i === 5 ? "sat" : ""}>
+              {w}
+            </div>
           ))}
         </div>
         <div className="shift-cal-grid">
@@ -384,7 +389,7 @@ export default function Shift() {
                 }`}
                 onClick={() => setDate(d.dateStr)}
               >
-                <div className="cal-date">{d.day}</div>
+                <div className={`cal-date ${dayColorClass(d.dateStr)}`}>{d.day}</div>
                 {list.slice(0, 4).map((s) => (
                   <div key={s.id} className="cal-shift" style={{ color: staffColor(s.staffId, staff) }}>
                     {staffName(s.staffId)}
@@ -531,9 +536,8 @@ export default function Shift() {
                   .map(Number)
                   .sort((a, b) => a - b)
                   .map((d) => {
-                    const w = weekdayOf(monthForm.month, d);
-                    const wcls = w === 6 ? "sun" : w === 5 ? "sat" : "";
                     const dateStr = `${monthForm.month}-${String(d).padStart(2, "0")}`;
+                    const wcls = dayColorClass(dateStr);
                     const existing = (shiftsByDate[dateStr] || []).find(
                       (s) => s.staffId === monthForm.staffId,
                     );
