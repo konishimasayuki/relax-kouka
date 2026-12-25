@@ -2652,3 +2652,21 @@ body.pdf-capture .sheet-table select {
     display: none;
   }
 }
+
+/* 指・妊などの印は左端に並べて必ず見えるようにし、幅が足りない時はコース名の方を省略する */
+.tb-block .bl-course.has-badges {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.bl-course.has-badges > span:not(.bl-label) {
+  flex: 0 0 auto;
+  margin-left: 0;
+}
+.bl-course.has-badges .bl-label {
+  min-width: 0;
+  overflow: hidden;
+}
+.tb-bed {
+  z-index: 4; /* 横スクロール時に予約ブロックが名前欄の上に出ないようにする */
+}

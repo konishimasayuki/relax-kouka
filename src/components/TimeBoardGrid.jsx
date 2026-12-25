@@ -576,14 +576,13 @@ export default function TimeBoardGrid({
                     <div
                       className="tb-block"
                       key={`${r.id}-c`}
-                      style={{ ...blockStyle(start, courseMins, courseColor), ...dragStyle }}
+                      style={{ ...blockStyle(start, courseMins, courseColor), zIndex: 3, ...dragStyle }}
                       onPointerDown={(e) => handleBlockPointerDown(e, r)}
                       onPointerMove={handleBlockPointerMove}
                       onPointerUp={handleBlockPointerUp}
                       onPointerCancel={handleBlockPointerUp}
                     >
-                      <div className="bl-course">
-                        {courseLbl}
+                      <div className="bl-course has-badges">
                         {r.pregnancy && (
                           <span className="bl-pregnancy-badge" title="妊婦">
                             妊
@@ -609,6 +608,7 @@ export default function TimeBoardGrid({
                             メ済
                           </span>
                         )}
+                        <span className="bl-label">{courseLbl}</span>
                       </div>
                       <div className="bl-name">
                         {r.customerName}様
@@ -714,6 +714,7 @@ export default function TimeBoardGrid({
                     style={{
                       ...blockStyle(start, courseMins, courseColor),
                       ...laneStyle,
+                      zIndex: 3,
                       ...dragStyle,
                     }}
                     onPointerDown={(e) => handleBlockPointerDown(e, r)}
@@ -721,8 +722,7 @@ export default function TimeBoardGrid({
                     onPointerUp={handleBlockPointerUp}
                     onPointerCancel={handleBlockPointerUp}
                   >
-                    <div className="bl-course">
-                      {courseLbl}
+                    <div className="bl-course has-badges">
                       {r.pregnancy && (
                         <span className="bl-pregnancy-badge" title="妊婦">
                           妊
@@ -751,6 +751,7 @@ export default function TimeBoardGrid({
                           メ済
                         </span>
                       )}
+                      <span className="bl-label">{courseLbl}</span>
                     </div>
                     <div className="bl-name">
                       {r.customerName}様
