@@ -72,7 +72,7 @@ export default function NewReceptionModal({
   const menusFor = () => sortByOrder(menus.filter((m) => m.storeId === form.storeId));
   const optionsFor = () => sortByOrder(options.filter((o) => o.storeId === form.storeId));
   const extensionsFor = () => sortByOrder(extensions.filter((e) => e.storeId === form.storeId));
-  const assignable = staff.filter((s) => s.active && workingStaffIds.has(s.id));
+  const assignable = sortByOrder(staff).filter((s) => s.active && workingStaffIds.has(s.id));
 
   // コース料金＋オプション料金－クーポン割引額（0円未満にはしない）
   const computeAmount = (menuId, optionId, couponId, extensionId) => {

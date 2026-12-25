@@ -169,7 +169,7 @@ export default function TimeBoard() {
     [shifts, date],
   );
   const assignableStaff = (r) =>
-    staff.filter((s) => s.active && (workingStaffIds.has(s.id) || s.id === r?.staffId));
+    sortByOrder(staff).filter((s) => s.active && (workingStaffIds.has(s.id) || s.id === r?.staffId));
 
   // その日・未対応のマッサージ予約申請だけをタイムボードの「予約申請」欄に表示する
   const pendingBookingRequests = useMemo(

@@ -206,7 +206,7 @@ export default function ReceptionList() {
     [shifts, date],
   );
   const assignableStaff = (r) =>
-    staff.filter((s) => s.active && (workingStaffIds.has(s.id) || s.id === r?.staffId));
+    sortByOrder(staff).filter((s) => s.active && (workingStaffIds.has(s.id) || s.id === r?.staffId));
 
   const menusFor = (r) =>
     sortByOrder(menus.filter((m) => m.storeId === (r?.storeId || stores[0]?.id)));

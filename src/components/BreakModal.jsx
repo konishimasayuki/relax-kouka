@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api } from "../api.js";
+import { api, sortByOrder } from "../api.js";
 import TimeInput10 from "./TimeInput10.jsx";
 import { overlayClose } from "../modalUtils.js";
 
@@ -17,7 +17,7 @@ export default function BreakModal({ date, staff, assignableStaffIds, editing, o
   );
   const [busy, setBusy] = useState(false);
 
-  const workers = staff.filter((s) => s.active && assignableStaffIds.has(s.id));
+  const workers = sortByOrder(staff).filter((s) => s.active && assignableStaffIds.has(s.id));
 
   const save = async () => {
     if (!form.staffId) return alert("スタッフを選択してください");
