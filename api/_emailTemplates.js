@@ -51,3 +51,21 @@ export function detailsBlockFor(r) {
 export function fillTemplate(tpl, vars) {
   return String(tpl || "").replace(/\{(\w+)\}/g, (m, key) => (key in vars ? vars[key] : m));
 }
+
+// 占い（杉の泉）は専用の文面を持てる。未保存（空欄）の場合はマッサージと同じ文面を使う。
+// kind: "confirm"（申請内容の確認）／ "done"（予約確定）
+export function emailTemplate(config, kind, isFortune) {
+  const [subjectDef, bodyDef] =
+    kind === "done"
+      ? [DONE_SUBJECT_DEFAULT, DONE_BODY_DEFAULT]
+      : [CONFIRM_SUBJECT_DEFAULT, CONFIRM_BODY_DEFAULT];
+  const Kind = kind === "done" ? "Done" : "Confirm";
+  return {
+    subject:
+      (isFortune && config[`fortune${Kind}EmailSubject`]) ||
+      config[`${kind}EmailSubject`] ||
+      subjectDef,
+    body:
+      (isFortune && config[`fortune${Kind}EmailBody`]) || config[`${kind}EmailBody`] || bodyDef,
+  };
+}

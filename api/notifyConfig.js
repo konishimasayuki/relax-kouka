@@ -43,12 +43,20 @@ export default async function handler(req, res) {
 
 // 件名・本文を空欄で保存（＝デフォルトに戻したい）場合に、空文字のまま保持されず
 // きちんとデフォルト文面にフォールバックするようにする
+// 占いの文面がまだ無い場合は、今まで使われていた（マッサージと共通の）文面を初期値にする
 function fallbackTemplates(data) {
-  return {
+  const base = {
     ...data,
     confirmEmailSubject: data.confirmEmailSubject || CONFIRM_SUBJECT_DEFAULT,
     confirmEmailBody: data.confirmEmailBody || CONFIRM_BODY_DEFAULT,
     doneEmailSubject: data.doneEmailSubject || DONE_SUBJECT_DEFAULT,
     doneEmailBody: data.doneEmailBody || DONE_BODY_DEFAULT,
   };
+  for (const [kind, Kind] of [["confirm", "Confirm"], ["done", "Done"]]) {
+    for (const part of ["Subject", "Body"]) {
+      const key = `fortune${Kind}Email${part}`;
+      base[key] = data[key] || base[`${kind}Email${part}`];
+    }
+  }
+  return base;
 }

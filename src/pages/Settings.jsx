@@ -71,7 +71,12 @@ export default function Settings() {
     confirmEmailBody: "",
     doneEmailSubject: "",
     doneEmailBody: "",
+    fortuneConfirmEmailSubject: "",
+    fortuneConfirmEmailBody: "",
+    fortuneDoneEmailSubject: "",
+    fortuneDoneEmailBody: "",
   });
+  const [mailTarget, setMailTarget] = useState("massage"); // 文面を編集する対象
   const [testEmailTo, setTestEmailTo] = useState("");
   const [notifyBusy, setNotifyBusy] = useState(false);
   const [notifySaved, setNotifySaved] = useState(false);
@@ -140,6 +145,10 @@ export default function Settings() {
       setNotifyBusy(false);
     }
   };
+
+  // 占いを編集中は fortune〜 の項目を読み書きする
+  const mailKey = (k) =>
+    mailTarget === "fortune" ? `fortune${k[0].toUpperCase()}${k.slice(1)}` : k;
 
   const sendTestEmail = async (type) => {
     if (!testEmailTo.trim()) return alert("テスト送信先メールアドレスを入力してください");
@@ -879,29 +888,43 @@ export default function Settings() {
             </div>
 
             <p className="muted" style={{ fontSize: 12.5, lineHeight: 1.7 }}>
-              予約フォームでお客様が入力したメールアドレス宛に、「予約申請内容の確認メール（未確定である旨・確定後に再度メールする旨を明記）」と、
-              サロン側で対応済みにした際の「予約確定メール」が自動送信されます。上のテスト送信ボタンで、実際に届く文面と全く同じ内容を確認できます。
+              予約フォームでお客様が入力したメールアドレス宛に、「予約申請内容の確認メール」が自動送信されます。
+              「予約確定メール」は、タイムボードや杉の泉の「確定メールを送る」ボタンで送ります。上のテスト送信は、保存済みの①の文面で届きます。
             </p>
 
             <hr style={{ margin: "18px 0", border: "none", borderTop: "1px solid var(--border)" }} />
 
             <h3 style={{ fontSize: 14, margin: "0 0 6px" }}>メール文面の編集</h3>
+            <div style={{ display: "flex", gap: 8, margin: "0 0 10px" }}>
+              {[
+                ["massage", "マッサージ"],
+                ["fortune", "占い（杉の泉）"],
+              ].map(([key, label]) => (
+                <button
+                  key={key}
+                  className={mailTarget === key ? "btn sm" : "btn sm gray"}
+                  onClick={() => setMailTarget(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <p className="muted" style={{ fontSize: 12, lineHeight: 1.7, marginTop: 0 }}>
               以下の差し込み枠が使えます：
               <code>{"{name}"}</code>（お客様名）　
               <code>{"{store}"}</code>（店舗名。お客様が場所を間違えないように必ず入れることをおすすめします）　
               <code>{"{desiredDate}"}</code>（希望日）　
               <code>{"{desiredTime}"}</code>（希望時間）　
-              <code>{"{details}"}</code>（メニュー・金額などの内容。マッサージ／占いで自動的に内容が変わります）
+              <code>{"{details}"}</code>（メニュー・コース・金額などの内容）
             </p>
 
             <div className="field">
               <label>①申請内容の確認メール　件名</label>
               <input
                 type="text"
-                value={notifyConfig.confirmEmailSubject}
+                value={notifyConfig[mailKey("confirmEmailSubject")] || ""}
                 onChange={(e) =>
-                  setNotifyConfig({ ...notifyConfig, confirmEmailSubject: e.target.value })
+                  setNotifyConfig({ ...notifyConfig, [mailKey("confirmEmailSubject")]: e.target.value })
                 }
               />
             </div>
@@ -910,9 +933,9 @@ export default function Settings() {
               <textarea
                 rows={12}
                 style={{ width: "100%", fontFamily: "inherit", fontSize: 13, lineHeight: 1.7 }}
-                value={notifyConfig.confirmEmailBody}
+                value={notifyConfig[mailKey("confirmEmailBody")] || ""}
                 onChange={(e) =>
-                  setNotifyConfig({ ...notifyConfig, confirmEmailBody: e.target.value })
+                  setNotifyConfig({ ...notifyConfig, [mailKey("confirmEmailBody")]: e.target.value })
                 }
               />
             </div>
@@ -921,9 +944,9 @@ export default function Settings() {
               <label>②予約確定メール　件名</label>
               <input
                 type="text"
-                value={notifyConfig.doneEmailSubject}
+                value={notifyConfig[mailKey("doneEmailSubject")] || ""}
                 onChange={(e) =>
-                  setNotifyConfig({ ...notifyConfig, doneEmailSubject: e.target.value })
+                  setNotifyConfig({ ...notifyConfig, [mailKey("doneEmailSubject")]: e.target.value })
                 }
               />
             </div>
@@ -932,9 +955,9 @@ export default function Settings() {
               <textarea
                 rows={10}
                 style={{ width: "100%", fontFamily: "inherit", fontSize: 13, lineHeight: 1.7 }}
-                value={notifyConfig.doneEmailBody}
+                value={notifyConfig[mailKey("doneEmailBody")] || ""}
                 onChange={(e) =>
-                  setNotifyConfig({ ...notifyConfig, doneEmailBody: e.target.value })
+                  setNotifyConfig({ ...notifyConfig, [mailKey("doneEmailBody")]: e.target.value })
                 }
               />
             </div>

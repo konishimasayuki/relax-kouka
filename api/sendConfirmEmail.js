@@ -2,8 +2,7 @@ import { redis, saveItem, listAll } from "./_redis.js";
 import { sendEmail } from "./_email.js";
 import {
   fillTemplate,
-  DONE_SUBJECT_DEFAULT,
-  DONE_BODY_DEFAULT,
+  emailTemplate,
 } from "./_emailTemplates.js";
 
 // マッサージ（受付レコード）・占い（占い予約）の両方に対応する。
@@ -46,8 +45,9 @@ export default async function handler(req, res) {
           .filter(Boolean)
           .join("\n");
 
-    const subject = config.doneEmailSubject || DONE_SUBJECT_DEFAULT;
-    const body = fillTemplate(config.doneEmailBody || DONE_BODY_DEFAULT, {
+    const template = emailTemplate(config, "done", isFortune);
+    const subject = template.subject;
+    const body = fillTemplate(template.body, {
       name: record.customerName || "お客様",
       store: storeName || "-",
       desiredDate: record.date,

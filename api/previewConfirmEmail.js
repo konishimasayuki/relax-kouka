@@ -1,8 +1,7 @@
 import { redis, listAll } from "./_redis.js";
 import {
   fillTemplate,
-  DONE_SUBJECT_DEFAULT,
-  DONE_BODY_DEFAULT,
+  emailTemplate,
 } from "./_emailTemplates.js";
 
 // sendConfirmEmail.js と同じ文面組み立てロジック（実際には送らず、件名・本文を返すだけ）
@@ -39,8 +38,9 @@ export default async function handler(req, res) {
           .filter(Boolean)
           .join("\n");
 
-    const subject = config.doneEmailSubject || DONE_SUBJECT_DEFAULT;
-    const body = fillTemplate(config.doneEmailBody || DONE_BODY_DEFAULT, {
+    const template = emailTemplate(config, "done", isFortune);
+    const subject = template.subject;
+    const body = fillTemplate(template.body, {
       name: record.customerName || "お客様",
       store: storeName || "-",
       desiredDate: record.date,

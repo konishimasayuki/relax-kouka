@@ -1,6 +1,6 @@
 import { redis } from "./_redis.js";
 import { sendEmail } from "./_email.js";
-import { fillTemplate, detailsBlockFor, CONFIRM_SUBJECT_DEFAULT, CONFIRM_BODY_DEFAULT } from "./_emailTemplates.js";
+import { fillTemplate, detailsBlockFor, emailTemplate } from "./_emailTemplates.js";
 
 const KEY = "notify:config";
 
@@ -36,8 +36,9 @@ export default async function handler(req, res) {
     const config = (await redis.get(KEY)) || {};
     const sample = sampleRequest(type === "fortune" ? "fortune" : "massage");
 
-    const subject = `【テスト】${config.confirmEmailSubject || CONFIRM_SUBJECT_DEFAULT}`;
-    const body = fillTemplate(config.confirmEmailBody || CONFIRM_BODY_DEFAULT, {
+    const template = emailTemplate(config, "confirm", type === "fortune");
+    const subject = `【テスト】${template.subject}`;
+    const body = fillTemplate(template.body, {
       name: sample.name,
       store: type === "fortune" ? "杉の泉" : "BODY RECESS（パレス2階）",
       desiredDate: sample.desiredDate,

@@ -3,14 +3,7 @@ import { deleteItem, listAll, saveItem } from "./_redis.js";
 import { sendLineMessage } from "./_line.js";
 import { sendEmail } from "./_email.js";
 import { sendPushToAll } from "./_push.js";
-import {
-  fillTemplate,
-  detailsBlockFor,
-  CONFIRM_SUBJECT_DEFAULT,
-  CONFIRM_BODY_DEFAULT,
-  DONE_SUBJECT_DEFAULT,
-  DONE_BODY_DEFAULT,
-} from "./_emailTemplates.js";
+import { fillTemplate, detailsBlockFor, emailTemplate } from "./_emailTemplates.js";
 
 const NS = "bookingRequests";
 const NOTIFY_KEY = "notify:config";
@@ -77,11 +70,11 @@ function lineTextFor(r, storeName) {
   ].join("\n");
 }
 
-function confirmEmailSubject(config) {
-  return config.confirmEmailSubject || CONFIRM_SUBJECT_DEFAULT;
+function confirmEmailSubject(r, config) {
+  return emailTemplate(config, "confirm", r.type !== "massage").subject;
 }
 function confirmEmailText(r, config, storeName) {
-  return fillTemplate(config.confirmEmailBody || CONFIRM_BODY_DEFAULT, {
+  return fillTemplate(emailTemplate(config, "confirm", r.type !== "massage").body, {
     name: r.name || "お客様",
     store: storeName || "-",
     desiredDate: r.desiredDate || "-",
@@ -90,11 +83,11 @@ function confirmEmailText(r, config, storeName) {
   });
 }
 
-function doneEmailSubject(config) {
-  return config.doneEmailSubject || DONE_SUBJECT_DEFAULT;
+function doneEmailSubject(r, config) {
+  return emailTemplate(config, "done", r.type !== "massage").subject;
 }
 function doneEmailText(r, config, storeName) {
-  return fillTemplate(config.doneEmailBody || DONE_BODY_DEFAULT, {
+  return fillTemplate(emailTemplate(config, "done", r.type !== "massage").body, {
     name: r.name || "お客様",
     store: storeName || "-",
     desiredDate: r.desiredDate || "-",
@@ -130,7 +123,7 @@ async function notifyOnCreate(saved, config) {
         config.resendApiKey,
         config.resendFromEmail,
         saved.email,
-        confirmEmailSubject(config),
+        confirmEmailSubject(saved, config),
         confirmEmailText(saved, config, storeName),
       );
     }
@@ -147,7 +140,7 @@ async function notifyOnDone(saved, config) {
         config.resendApiKey,
         config.resendFromEmail,
         saved.email,
-        doneEmailSubject(config),
+        doneEmailSubject(saved, config),
         doneEmailText(saved, config, storeName),
       );
     }
