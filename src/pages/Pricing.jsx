@@ -52,7 +52,28 @@ function emptyOption(storeId) {
     price: 0,
     color: "blue",
     order: 0,
+    hidden: false,
   };
+}
+
+// 一覧で「お客様の予約ページに出るかどうか」がひと目で分かる印
+function VisibleTag({ hidden }) {
+  return (
+    <span
+      style={{
+        display: "inline-block",
+        padding: "2px 10px",
+        borderRadius: 999,
+        fontSize: 12,
+        fontWeight: 700,
+        whiteSpace: "nowrap",
+        background: hidden ? "#e5e7eb" : "#e5f3ea",
+        color: hidden ? "#4b5563" : "#2f7a48",
+      }}
+    >
+      {hidden ? "非表示" : "表示"}
+    </span>
+  );
 }
 
 export default function Pricing() {
@@ -274,6 +295,7 @@ export default function Pricing() {
                   <tr>
                     <th>色</th>
                     <th>コース名</th>
+                    <th>お客様</th>
                     <th>表示名</th>
                     <th className="num">時間</th>
                     <th className="num">料金</th>
@@ -297,25 +319,8 @@ export default function Pricing() {
                           }}
                         />
                       </td>
-                      <td>
-                        {m.name}
-                        {m.hidden && (
-                          <span
-                            style={{
-                              marginLeft: 6,
-                              padding: "2px 8px",
-                              borderRadius: 999,
-                              fontSize: 11,
-                              fontWeight: 700,
-                              whiteSpace: "nowrap",
-                              background: "#e5e7eb",
-                              color: "#4b5563",
-                            }}
-                          >
-                            お客様に非表示
-                          </span>
-                        )}
-                      </td>
+                      <td>{m.name}</td>
+                      <td><VisibleTag hidden={m.hidden} /></td>
                       <td>{m.displayName || <span className="muted">—</span>}</td>
                       <td className="num">{m.minutes}分</td>
                       <td className="num">{yen(m.price)}</td>
@@ -398,6 +403,7 @@ export default function Pricing() {
                   <tr>
                     <th>色</th>
                     <th>オプション名</th>
+                    <th>お客様</th>
                     <th>表示名</th>
                     <th className="num">時間</th>
                     <th className="num">料金</th>
@@ -419,6 +425,7 @@ export default function Pricing() {
                         />
                       </td>
                       <td>{o.name}</td>
+                      <td><VisibleTag hidden={o.hidden} /></td>
                       <td>{o.displayName || <span className="muted">—</span>}</td>
                       <td className="num">{o.minutes}分</td>
                       <td className="num">{yen(o.price)}</td>
@@ -744,6 +751,28 @@ export default function Pricing() {
                   onChange={(e) => setOptionForm({ ...optionForm, price: Number(e.target.value) })}
                 />
               </div>
+            </div>
+            <div className="field">
+              <label>お客様への表示（予約ページ）</label>
+              <div className="checks">
+                {[
+                  [false, "表示する"],
+                  [true, "表示しない"],
+                ].map(([value, label]) => (
+                  <label className="check" key={label}>
+                    <input
+                      type="radio"
+                      name="option-hidden"
+                      checked={!!optionForm.hidden === value}
+                      onChange={() => setOptionForm({ ...optionForm, hidden: value })}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              <span className="muted" style={{ fontSize: 12 }}>
+                表示しないオプションも、受付やタイムボードでは今まで通り選べます
+              </span>
             </div>
             <div className="field">
               <label>色（タイムボードの表示色）</label>

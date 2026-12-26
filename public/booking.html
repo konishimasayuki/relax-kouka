@@ -1410,7 +1410,7 @@
   }
   function optionsForCurrentStore() {
     const realId = STORES[currentStore]?.realId;
-    const real = sortByOrderLocal(allRealOptions.filter(o => o.storeId === realId));
+    const real = sortByOrderLocal(allRealOptions.filter(o => o.storeId === realId && !o.hidden));
     return [{ id: "", name: "なし", desc: "", price: "¥0", rawPrice: 0 }, ...real.map(formatOption)];
   }
   function formatMenu(m) {
