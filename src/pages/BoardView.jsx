@@ -476,6 +476,14 @@ export default function BoardView() {
                 onChange={(e) => updateSel({ customerName: e.target.value })}
               />
             </div>
+            <div className="field">
+              <label>性別</label>
+              <select value={sel.gender || ""} onChange={(e) => updateSel({ gender: e.target.value })}>
+                <option value="">--</option>
+                <option value="女">女</option>
+                <option value="男">男</option>
+              </select>
+            </div>
             <p className="muted" style={{ marginTop: -8 }}>
               Bed {sel.bed}
             </p>

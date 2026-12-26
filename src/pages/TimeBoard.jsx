@@ -784,6 +784,14 @@ export default function TimeBoard() {
               />
             </div>
             <div className="field">
+              <label>性別</label>
+              <select value={sel.gender || ""} onChange={(e) => updateSel({ gender: e.target.value })}>
+                <option value="">--</option>
+                <option value="女">女</option>
+                <option value="男">男</option>
+              </select>
+            </div>
+            <div className="field">
               <label>店舗</label>
               <select value={sel.storeId} onChange={(e) => changeSelStore(e.target.value)}>
                 {stores.map((s) => (
