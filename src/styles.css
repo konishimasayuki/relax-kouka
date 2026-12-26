@@ -2805,3 +2805,23 @@ body.pdf-capture .sheet-table select {
   max-width: none;
   overflow-y: auto;
 }
+.rate-periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.rate-period {
+  flex: 1 1 320px;
+  min-width: 0;
+  overflow-x: auto;
+}
+.rate-period h4 {
+  margin: 4px 0 6px;
+  font-size: 14px;
+}
+.rate-period.after h4 {
+  color: var(--primary, #1f6feb);
+}
+.payroll-table tbody tr.rate-switch td {
+  border-top: 2.5px solid #111 !important;
+}

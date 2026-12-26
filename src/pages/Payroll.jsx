@@ -149,7 +149,9 @@ export default function Payroll() {
     const leaveMin = att.leaveTime ? toMinutes(att.leaveTime) : null;
     const isEarlyLeave = leaveMin !== null && leaveMin < MIN_23_00;
 
-    const table = commissionRates[storeKey];
+    // 切替日からは新しい歩合率を使う
+    const rates = date >= commissionRates.switchDate ? commissionRates.after : commissionRates;
+    const table = rates[storeKey];
     if (!table) return null;
     return isEarlyLeave ? table.earlyLeave[bucket] : table.base[bucket];
   };
@@ -318,6 +320,23 @@ export default function Payroll() {
   }
 
   function renderSheet(storeLabel, rows, totals, billingCompany, group) {
+    // 月の途中で歩合率が変わる月は、前後の小計も出す
+    const switchDate = commissionRates?.switchDate || "";
+    const switchDay = switchDate.startsWith(`${month}-`) ? Number(switchDate.slice(8)) : 0;
+    const periods =
+      switchDay > 1
+        ? [
+            { from: 1, to: switchDay - 1 },
+            { from: switchDay, to: lastDay },
+          ].map((p) => {
+            const list = rows.filter((r) => r.day >= p.from && r.day <= p.to);
+            const sumOf = (slot) => list.reduce((sum, r) => sum + extraOf(slot, r.day), 0);
+            const sums = sumRows(list);
+            const extra = sumOf(group);
+            const internal = sumOf(`${group}#internal`);
+            return { ...p, ...sums, extra, internal };
+          })
+        : [];
     const extraTotal = rows.reduce((sum, r) => sum + extraOf(group, r.day), 0);
     const internalTotal = rows.reduce((sum, r) => sum + extraOf(`${group}#internal`, r.day), 0);
     const grandTotal = totals.commission + totals.nominateFee + extraTotal + internalTotal;
@@ -363,7 +382,7 @@ export default function Payroll() {
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.day}>
+                <tr key={r.day} className={r.day === switchDay && switchDay > 1 ? "rate-switch" : ""}>
                   <td className="c-center">{r.day}日</td>
                   <td className="c-center">
                     <span className="print-only">{r.rate === null ? "" : `${r.rate}%`}</span>
@@ -399,6 +418,22 @@ export default function Payroll() {
               ))}
             </tbody>
             <tfoot>
+              {periods.map((p) => (
+                <tr key={p.from} className="period-sum">
+                  <td className="c-center" colSpan={3}>
+                    {m}/{p.from}〜{m}/{p.to} 小計
+                  </td>
+                  <td className="c-center">{p.count}件</td>
+                  <td className="c-amount">{p.taxIn.toLocaleString("ja-JP")}円</td>
+                  <td />
+                  <td className="c-amount">{p.taxEx.toLocaleString("ja-JP")}円</td>
+                  <td className="c-amount">{p.commission.toLocaleString("ja-JP")}円</td>
+                  <td className="c-amount">{p.nominateFee.toLocaleString("ja-JP")}円</td>
+                  <td className="c-amount">{p.extra.toLocaleString("ja-JP")}円</td>
+                  <td className="c-amount">{p.internal.toLocaleString("ja-JP")}円</td>
+                  <td />
+                </tr>
+              ))}
               <tr>
                 <td className="c-center" colSpan={3}>
                   総合計

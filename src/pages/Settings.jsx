@@ -82,16 +82,7 @@ export default function Settings() {
   const [notifyBusy, setNotifyBusy] = useState(false);
   const [notifySaved, setNotifySaved] = useState(false);
   const [detectedGroups, setDetectedGroups] = useState([]);
-  const [commissionRates, setCommissionRates] = useState({
-    bodyRecess: {
-      base: { until11: 55, from11to15: 50, from15to23: 45 },
-      earlyLeave: { until11: 55, from11to15: 45, from15to23: 40 },
-    },
-    ceada: {
-      base: { until11: 50, from11to15: 50, from15to23: 45 },
-      earlyLeave: { until11: 50, from11to15: 45, from15to23: 40 },
-    },
-  });
+  const [commissionRates, setCommissionRates] = useState(null); // 読み込むまでnull
   const [rateBusy, setRateBusy] = useState(false);
   const [rateSaved, setRateSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -164,17 +155,31 @@ export default function Settings() {
     }
   };
 
-  const updateRate = (store, kind, bucket, value) => {
-    setCommissionRates((prev) => ({
-      ...prev,
-      [store]: {
-        ...prev[store],
-        [kind]: { ...prev[store][kind], [bucket]: Number(value) },
-      },
-    }));
+  // period："before"＝切替日の前、"after"＝切替日から
+  const updateRate = (period, store, kind, bucket, value) => {
+    setCommissionRates((prev) => {
+      const table = period === "after" ? prev.after : prev;
+      const next = {
+        ...table[store],
+        [kind]: { ...table[store][kind], [bucket]: Number(value) },
+      };
+      return period === "after"
+        ? { ...prev, after: { ...prev.after, [store]: next } }
+        : { ...prev, [store]: next };
+    });
+  };
+
+  // 切替日から「M/Dまで」「M/Dから」の見出しを作る
+  const periodLabel = (period) => {
+    const d = new Date(`${commissionRates?.switchDate}T00:00:00Z`);
+    if (Number.isNaN(d.getTime())) return period === "after" ? "切替後の歩合" : "切替前の歩合";
+    if (period === "before") d.setUTCDate(d.getUTCDate() - 1);
+    const md = `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+    return period === "after" ? `${md}からの歩合` : `${md}までの歩合`;
   };
 
   const saveCommissionRates = async () => {
+    if (!commissionRates.switchDate) return alert("新しい歩合の開始日を入力してください");
     setRateBusy(true);
     setRateSaved(false);
     try {
@@ -973,8 +978,26 @@ export default function Settings() {
         </div>
       )}
 
-      {tab === "commissionRate" && (
+      {tab === "commissionRate" && !commissionRates && <div className="empty">読み込み中…</div>}
+
+      {tab === "commissionRate" && commissionRates && (
         <div>
+          <div className="card" style={{ marginBottom: 16 }}>
+            <label htmlFor="rate-switch-date" style={{ fontWeight: 700, marginRight: 8 }}>
+              新しい歩合の開始日
+            </label>
+            <input
+              id="rate-switch-date"
+              type="date"
+              value={commissionRates.switchDate}
+              onChange={(e) =>
+                setCommissionRates((prev) => ({ ...prev, switchDate: e.target.value }))
+              }
+            />
+            <p className="muted" style={{ fontSize: 12.5, marginBottom: 0 }}>
+              この日の受付から右側の歩合率で計算します。前の日までは左側の歩合率です。給料の請求書にも反映されます。
+            </p>
+          </div>
           {[
             { key: "bodyRecess", label: "BODY RECESS（パレス／宙館）" },
             { key: "ceada", label: "Spa the Ceada" },
@@ -984,48 +1007,52 @@ export default function Settings() {
               <p className="muted" style={{ fontSize: 12.5, marginTop: 0 }}>
                 出勤時間帯ごとの歩合率です。23時より前に退勤した場合は「早退時」の率が適用されます（23時のラストまでいた場合は「通常」の率）。
               </p>
-              <table className="rate-table">
-                <thead>
-                  <tr>
-                    <th>出勤時間</th>
-                    <th>通常（23時まで）</th>
-                    <th>早退時（23時より前に退勤）</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    { bucket: "until11", label: "〜11:00" },
-                    { bucket: "from11to15", label: "11:01〜15:00" },
-                    { bucket: "from15to23", label: "15:01〜23:00" },
-                  ].map(({ bucket, label: bucketLabel }) => (
-                    <tr key={bucket}>
-                      <td>{bucketLabel}</td>
-                      <td>
-                        <input
-                          type="number"
-                          className="rate-input"
-                          value={commissionRates[storeKey].base[bucket]}
-                          onChange={(e) =>
-                            updateRate(storeKey, "base", bucket, e.target.value)
-                          }
-                        />
-                        %
-                      </td>
-                      <td>
-                        <input
-                          type="number"
-                          className="rate-input"
-                          value={commissionRates[storeKey].earlyLeave[bucket]}
-                          onChange={(e) =>
-                            updateRate(storeKey, "earlyLeave", bucket, e.target.value)
-                          }
-                        />
-                        %
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="rate-periods">
+                {["before", "after"].map((period) => {
+                  const table = (period === "after" ? commissionRates.after : commissionRates)[
+                    storeKey
+                  ];
+                  return (
+                    <div className={`rate-period ${period}`} key={period}>
+                      <h4>{periodLabel(period)}</h4>
+                      <table className="rate-table">
+                        <thead>
+                          <tr>
+                            <th>出勤時間</th>
+                            <th>通常（23時まで）</th>
+                            <th>早退時</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {[
+                            { bucket: "until11", label: "〜11:00" },
+                            { bucket: "from11to15", label: "11:01〜15:00" },
+                            { bucket: "from15to23", label: "15:01〜23:00" },
+                          ].map(({ bucket, label: bucketLabel }) => (
+                            <tr key={bucket}>
+                              <td>{bucketLabel}</td>
+                              {["base", "earlyLeave"].map((kind) => (
+                                <td key={kind}>
+                                  <input
+                                    type="number"
+                                    className="rate-input"
+                                    aria-label={`${label} ${periodLabel(period)} ${bucketLabel} ${kind === "base" ? "通常" : "早退時"}`}
+                                    value={table[kind][bucket]}
+                                    onChange={(e) =>
+                                      updateRate(period, storeKey, kind, bucket, e.target.value)
+                                    }
+                                  />
+                                  %
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           ))}
 
