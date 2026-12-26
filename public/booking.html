@@ -894,6 +894,7 @@
   }
   .mail-notice strong { display: block; font-size: 14.5px; color: #b23a0e; margin-bottom: 4px; }
   .mail-notice-tel { display: block; margin-top: 8px; font-size: 16px; font-weight: 700; }
+  .mail-notice-body { white-space: pre-wrap; }
   .mail-notice-tel a { color: #b23a0e; }
 </style>
 </head>
@@ -1053,7 +1054,7 @@
       </div>
       <h2>ご予約リクエストを送信しました</h2>
       <p>サロンにて内容を確認し、確定のご連絡をいたします。今しばらくお待ちください。</p>
-      <div class="mail-notice">
+      <div class="mail-notice" data-notice="massage">
         <strong>メールが届かない時はお電話を</strong>
         ご予約完了後すぐに、確認メールをお送りします。迷惑メールに振り分けられるなどで届かないことがあります。迷惑メールフォルダもご確認のうえ、届いていない場合はお手数ですがお電話にてご連絡ください。
         <span class="mail-notice-tel">内線 5791 ／ 外線 <a href="tel:0977237718">0977-23-7718</a></span>
@@ -1239,7 +1240,7 @@
     </div>
     <h4>ご予約リクエストを送信しました</h4>
     <p>占い師より内容を確認し、確定のご連絡をいたします。今しばらくお待ちください。</p>
-      <div class="mail-notice">
+      <div class="mail-notice" data-notice="fortune">
         <strong>メールが届かない時はお電話を</strong>
         ご予約完了後すぐに、確認メールをお送りします。迷惑メールに振り分けられるなどで届かないことがあります。迷惑メールフォルダもご確認のうえ、届いていない場合はお手数ですがお電話にてご連絡ください。
         <span class="mail-notice-tel">内線 5791 ／ 外線 <a href="tel:0977237718">0977-23-7718</a></span>
@@ -1460,6 +1461,36 @@
   function isStoppedToday(key) {
     return bookingStopConfig[key] === isoDateOf("today");
   }
+  // 完了画面の「電話のお願い」を、設定画面で保存した文面に差し替える（取得できない時は元の文面のまま）
+  async function loadBookingNotice() {
+    try {
+      const data = await fetch("/api/bookingNotice").then(r => r.ok ? r.json() : null);
+      if (!data) return;
+      document.querySelectorAll(".mail-notice[data-notice]").forEach(box => {
+        const n = data[box.dataset.notice];
+        if (!n) return;
+        const title = document.createElement("strong");
+        title.textContent = n.title;
+        const body = document.createElement("span");
+        body.className = "mail-notice-body";
+        body.textContent = n.body;
+        const tel = document.createElement("span");
+        tel.className = "mail-notice-tel";
+        // 電話番号の部分だけ、タップで電話できるリンクにする
+        n.phone.split(/(0\d{1,4}-\d{1,4}-\d{3,4})/).forEach((part, i) => {
+          if (i % 2 === 0) return tel.append(part);
+          const a = document.createElement("a");
+          a.href = "tel:" + part.replace(/-/g, "");
+          a.textContent = part;
+          tel.append(a);
+        });
+        box.replaceChildren(title, body, tel);
+      });
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
   async function loadBookingStop() {
     try {
       bookingStopConfig = await fetch("/api/bookingStop").then(r => r.json());
@@ -1804,6 +1835,7 @@
 
   loadRealMenuData();
   loadAvailability();
+  loadBookingNotice();
   loadBookingStop();
 
   // ---- ローディング画面 ----

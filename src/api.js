@@ -103,6 +103,9 @@ export const api = {
   sendConfirmEmail: (record, type) =>
     req("sendConfirmEmail", { method: "POST", body: JSON.stringify({ record, type }) }),
   bookingStopConfig: () => req("bookingStop"),
+  bookingNotice: () => req("bookingNotice"),
+  saveBookingNotice: (fields) =>
+    req("bookingNotice", { method: "POST", body: JSON.stringify(fields) }),
   saveBookingStop: (key, date, actorName, label) =>
     req("bookingStop", { method: "POST", body: JSON.stringify({ key, date, actorName, label }) }),
   previewConfirmEmail: (record, type) =>

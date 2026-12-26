@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useApp } from "../App.jsx";
 import { api, sortByOrder, STAFF_COLOR_PALETTE, staffColor } from "../api.js";
+import BookingNoticePanel from "../components/BookingNoticePanel.jsx";
 import BookingStopPanel from "../components/BookingStopPanel.jsx";
 import NotificationBell from "../components/NotificationBell.jsx";
 import { overlayClose } from "../modalUtils.js";
@@ -1061,6 +1062,7 @@ export default function Settings() {
       {tab === "bookingStop" && (
         <div>
           <BookingStopPanel />
+          <BookingNoticePanel />
         </div>
       )}
 
