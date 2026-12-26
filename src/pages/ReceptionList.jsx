@@ -10,7 +10,7 @@ import {
 } from "../api.js";
 import NewReceptionModal from "../components/NewReceptionModal.jsx";
 import SignaturePad from "../components/SignaturePad.jsx";
-import TimeInput10 from "../components/TimeInput10.jsx";
+import TimeInput10, { EARLY_HOURS } from "../components/TimeInput10.jsx";
 import { printSheets } from "../printUtil.js";
 
 function emptyRecord(storeId, date) {
@@ -587,6 +587,7 @@ export default function ReceptionList() {
                         <TimeInput10
                           className="time10-cell"
                           minHour={11}
+                          extraHours={EARLY_HOURS}
                           value={r?.startTime || ""}
                           onChange={(v) => updateRecord(r, rowKey, { startTime: v })}
                         />

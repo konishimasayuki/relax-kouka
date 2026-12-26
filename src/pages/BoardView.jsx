@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { PAYMENTS, api, sortByOrder, staffDisplayName, todayStr } from "../api.js";
 import BookingSoundWatcher from "../components/BookingSoundWatcher.jsx";
 import TimeBoardGrid from "../components/TimeBoardGrid.jsx";
-import TimeInput10 from "../components/TimeInput10.jsx";
+import TimeInput10, { EARLY_HOURS } from "../components/TimeInput10.jsx";
 import Login from "./Login.jsx";
 import { loadSession, saveSession } from "../session.js";
 import { overlayClose } from "../modalUtils.js";
@@ -578,6 +578,7 @@ export default function BoardView() {
                 <label>開始</label>
                 <TimeInput10
                   minHour={11}
+                  extraHours={EARLY_HOURS}
                   value={sel.startTime || ""}
                   onChange={(v) => updateSel({ startTime: v })}
                 />

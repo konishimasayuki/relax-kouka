@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PAYMENTS, api, sortByOrder, staffDisplayName } from "../api.js";
-import TimeInput10 from "./TimeInput10.jsx";
+import TimeInput10, { EARLY_HOURS } from "./TimeInput10.jsx";
 import { overlayClose } from "../modalUtils.js";
 import { sortStaff } from "../staffOrder.js";
 
@@ -261,6 +261,7 @@ export default function NewReceptionModal({
             <label>開始時間</label>
             <TimeInput10
               minHour={11}
+              extraHours={EARLY_HOURS}
               value={form.startTime}
               onChange={(v) => setForm({ ...form, startTime: v })}
             />

@@ -186,7 +186,10 @@ export default function TimeBoardGrid({
       if (d.active && d.moved) {
         if (req) {
           const deltaMin = Math.round(d.dxPx / MIN_W / 10) * 10;
-          const newStartMin = Math.max(START_HOUR * 60, d.origStartMin + deltaMin);
+          const newStartMin = Math.max(
+          Math.min(START_HOUR * 60, d.origStartMin),
+          d.origStartMin + deltaMin,
+        );
           const rowDelta = Math.round(d.dyPx / ROW_H);
           let newRowIndex = d.origRowIndex + rowDelta;
           newRowIndex = Math.max(-1, Math.min(staffIdsToday.length - 1, newRowIndex));
@@ -208,7 +211,10 @@ export default function TimeBoardGrid({
     if (d.active && d.moved) {
       if (rec) {
         const deltaMin = Math.round(d.dxPx / MIN_W / 10) * 10;
-        const newStartMin = Math.max(START_HOUR * 60, d.origStartMin + deltaMin);
+        const newStartMin = Math.max(
+          Math.min(START_HOUR * 60, d.origStartMin),
+          d.origStartMin + deltaMin,
+        );
         const rowDelta = Math.round(d.dyPx / ROW_H);
         let newRowIndex = d.origRowIndex + rowDelta;
         newRowIndex = Math.max(-1, Math.min(staffIdsToday.length - 1, newRowIndex));
@@ -416,11 +422,14 @@ export default function TimeBoardGrid({
     gridMarks.push({ pos: m * MIN_W, major: m % 60 === 0 });
   }
 
-  const blockStyle = (startMin, minutes, color) => ({
-    left: (startMin - START_HOUR * 60) * MIN_W,
-    width: Math.max(minutes * MIN_W - 2, 10),
-    background: color,
-  });
+  const blockStyle = (startMin, minutes, color) => {
+    const left = (startMin - START_HOUR * 60) * MIN_W;
+    const width = Math.max(minutes * MIN_W - 2, 10);
+    // 左が切れる予約は、文字を見えている側に寄せる
+    const hidden = -left;
+    const padding = hidden > 0 && hidden < width - 16 ? { paddingLeft: hidden + 4 } : {};
+    return { left, width, background: color, ...padding };
+  };
 
   const fillStyle = (startMin, endMin) => ({
     left: (startMin - START_HOUR * 60) * MIN_W,

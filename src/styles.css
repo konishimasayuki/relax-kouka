@@ -2697,3 +2697,8 @@ body.pdf-capture .sheet-table select {
 .payroll-table .extra-input {
   width: 80px;
 }
+
+/* 11時より前の予約は、左端で切って表示する（名前欄にはみ出さない） */
+.tb-lane {
+  overflow-x: clip;
+}

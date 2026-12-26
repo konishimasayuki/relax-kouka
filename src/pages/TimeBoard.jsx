@@ -6,7 +6,7 @@ import CallTranscriptWidget from "../components/CallTranscriptWidget.jsx";
 import NewReceptionModal from "../components/NewReceptionModal.jsx";
 import TimeBoardGrid from "../components/TimeBoardGrid.jsx";
 import TimeInput1 from "../components/TimeInput1.jsx";
-import TimeInput10 from "../components/TimeInput10.jsx";
+import TimeInput10, { EARLY_HOURS } from "../components/TimeInput10.jsx";
 import { overlayClose } from "../modalUtils.js";
 import { boardStaffOrder, sortStaff } from "../staffOrder.js";
 
@@ -884,6 +884,7 @@ export default function TimeBoard() {
                 <label>開始</label>
                 <TimeInput10
                   minHour={11}
+                  extraHours={EARLY_HOURS}
                   value={sel.startTime || ""}
                   onChange={(v) => updateSel({ startTime: v })}
                 />
