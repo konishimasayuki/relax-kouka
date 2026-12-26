@@ -137,6 +137,10 @@ export const api = {
   payrollRates: () => req("payrollRates"),
   savePayrollRate: (r) => req("payrollRates", { method: "POST", body: JSON.stringify(r) }),
 
+  payrollExtras: (staffId, month) =>
+    req(`payrollExtras?staffId=${encodeURIComponent(staffId)}&month=${month}`),
+  savePayrollExtra: (e) => req("payrollExtras", { method: "POST", body: JSON.stringify(e) }),
+
   dailyReportMeta: (date, storeId) =>
     req(`dailyReportMeta?date=${encodeURIComponent(date)}&storeId=${encodeURIComponent(storeId)}`),
   saveDailyReportMeta: (m) => req("dailyReportMeta", { method: "POST", body: JSON.stringify(m) }),

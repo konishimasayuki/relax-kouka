@@ -66,6 +66,44 @@ export default function Payroll() {
 
   const selectedStaff = staff.find((s) => s.id === staffId);
 
+  // 出勤補填（手入力）。表示中のスタッフ・月のぶんだけ持つ
+  const extraScope = `${staffId}:${month}`;
+  const [extraData, setExtraData] = useState({ scope: "", values: {} });
+  const extras = extraData.scope === extraScope ? extraData.values : null; // nullは読み込み中
+
+  useEffect(() => {
+    if (!staffId) return;
+    let alive = true;
+    api
+      .payrollExtras(staffId, month)
+      .then((values) => alive && setExtraData({ scope: `${staffId}:${month}`, values }))
+      .catch((e) => alert(`出勤補填を読み込めませんでした: ${e.message}`));
+    return () => {
+      alive = false;
+    };
+  }, [staffId, month]);
+
+  const extraOf = (group, day) => Number(extras?.[`${group}:${day}`] || 0);
+
+  const saveExtra = async (group, day, input) => {
+    const amount = Math.round(Number(input) || 0);
+    if (amount === extraOf(group, day)) return;
+    const put = (value) =>
+      setExtraData((prev) =>
+        prev.scope === extraScope
+          ? { ...prev, values: { ...prev.values, [`${group}:${day}`]: value } }
+          : prev,
+      );
+    const before = extraOf(group, day);
+    put(amount);
+    try {
+      await api.savePayrollExtra({ staffId, month, group, day, amount });
+    } catch (e) {
+      put(before);
+      alert(`出勤補填を保存できませんでした: ${e.message}`);
+    }
+  };
+
   // BODY RECESS / Ceada は独立した表なので、上書きした歩合率も店舗グループごとに別物として扱う。
   // groupが保存されていない過去データ（この区別を導入する前のもの）は、
   // どちらの表からも見える状態のまま残し、次にどちらかで編集した時点で片方に確定する。
@@ -256,6 +294,8 @@ export default function Payroll() {
   );
 
   function renderSheet(storeLabel, rows, totals, billingCompany, group) {
+    const extraTotal = rows.reduce((sum, r) => sum + extraOf(group, r.day), 0);
+    const grandTotal = totals.commission + totals.nominateFee + extraTotal;
     return (
       <div className="sheet-scroll payroll-sheet" style={{ marginBottom: 24 }}>
         <div className="sheet">
@@ -276,7 +316,7 @@ export default function Payroll() {
 
           <div className="sheet-title" style={{ margin: "10px 0" }}>
             {storeLabel}　ボディ・フット・リフレ委託料金合計金額　¥
-            {totals.total.toLocaleString("ja-JP")}
+            {grandTotal.toLocaleString("ja-JP")}
           </div>
 
           <table className="sheet-table payroll-table">
@@ -291,6 +331,7 @@ export default function Payroll() {
                 <th>税抜売上</th>
                 <th>歩合金額</th>
                 <th>指名歩合</th>
+                <th>出勤補填</th>
                 <th>指名件数</th>
               </tr>
             </thead>
@@ -325,6 +366,25 @@ export default function Payroll() {
                   <td className="c-amount">
                     {r.nominateFee ? r.nominateFee.toLocaleString("ja-JP") : ""}
                   </td>
+                  <td className="c-amount">
+                    <span className="print-only">
+                      {extraOf(group, r.day) ? extraOf(group, r.day).toLocaleString("ja-JP") : ""}
+                    </span>
+                    <span className="no-print">
+                      <input
+                        key={`${extraScope}:${extras ? "ok" : "loading"}`}
+                        type="number"
+                        inputMode="numeric"
+                        className="rate-input extra-input"
+                        aria-label={`${r.day}日の出勤補填`}
+                        defaultValue={extraOf(group, r.day) || ""}
+                        disabled={!extras}
+                        onBlur={(e) => saveExtra(group, r.day, e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                        onWheel={(e) => e.target.blur()}
+                      />
+                    </span>
+                  </td>
                   <td className="c-center">{r.nominateCount ? `${r.nominateCount}件` : "件"}</td>
                 </tr>
               ))}
@@ -340,14 +400,15 @@ export default function Payroll() {
                 <td className="c-amount">{totals.taxEx.toLocaleString("ja-JP")}円</td>
                 <td className="c-amount">{totals.commission.toLocaleString("ja-JP")}円</td>
                 <td className="c-amount">{totals.nominateFee.toLocaleString("ja-JP")}円</td>
+                <td className="c-amount">{extraTotal.toLocaleString("ja-JP")}円</td>
                 <td />
               </tr>
               <tr>
                 <td className="c-center" colSpan={7}>
-                  委託料請求 合計額（歩合金額＋指名歩合）
+                  委託料請求 合計額（歩合金額＋指名歩合＋出勤補填）
                 </td>
-                <td className="c-amount" colSpan={2}>
-                  {totals.total.toLocaleString("ja-JP")}円
+                <td className="c-amount" colSpan={3}>
+                  {grandTotal.toLocaleString("ja-JP")}円
                 </td>
                 <td />
               </tr>

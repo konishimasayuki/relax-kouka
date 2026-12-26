@@ -2693,3 +2693,7 @@ body.pdf-capture .sheet-table select {
     height: auto !important;
   }
 }
+
+.payroll-table .extra-input {
+  width: 80px;
+}
