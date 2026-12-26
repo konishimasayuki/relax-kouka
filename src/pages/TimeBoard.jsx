@@ -570,12 +570,12 @@ export default function TimeBoard() {
     }
   };
 
-  // 現在編集中の内容をコピーして、担当未定（タイムボード下部の「未定」欄）で複製する。
+  // 現在編集中の内容をコピーして、担当未定（タイムボード下部の「仮置き」欄）で複製する。
   // そこから担当を割り振ってもらう想定。
   const duplicate = async () => {
     setBusy(true);
     try {
-      const copy = { ...sel, id: "", staffId: "" };
+      const copy = { ...sel, id: "", staffId: "", paid: false }; // 支払い済みは引き継がない
       const saved = await api.saveReception(copy);
       pushUndo({ type: "create", record: saved });
       setRecords((prev) => [...prev, saved]);
@@ -1292,7 +1292,7 @@ export default function TimeBoard() {
               金額：{acceptReq.price || "-"}
             </p>
             <p className="muted" style={{ fontSize: 12.5 }}>
-              受け入れると、担当未定のままタイムボードの「未定」欄に追加されます。店舗・担当・詳細はあとから編集できます。
+              受け入れると、担当未定のままタイムボードの「仮置き」欄に追加されます。店舗・担当・詳細はあとから編集できます。
             </p>
             <div className="modal-actions">
               <button className="btn gray" onClick={() => setAcceptReq(null)}>

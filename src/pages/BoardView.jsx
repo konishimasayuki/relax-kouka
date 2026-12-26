@@ -377,11 +377,11 @@ export default function BoardView() {
     }
   };
 
-  // 現在編集中の内容をコピーして、担当未定（タイムボード下部の「未定」欄）で複製する。
+  // 現在編集中の内容をコピーして、担当未定（タイムボード下部の「仮置き」欄）で複製する。
   const duplicate = async () => {
     setBusy(true);
     try {
-      const copy = { ...sel, id: "", staffId: "" };
+      const copy = { ...sel, id: "", staffId: "", paid: false }; // 支払い済みは引き継がない
       const saved = await api.saveReception(copy);
       pushUndo({ type: "create", record: saved });
       setRecords((prev) => [...prev, saved]);
