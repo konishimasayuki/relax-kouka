@@ -641,6 +641,8 @@ table.grid th.num {
 }
 
 .tb-block {
+  user-select: none;
+  -webkit-user-select: none;
   position: absolute;
   top: 4px;
   bottom: 4px;
@@ -2726,4 +2728,43 @@ body.pdf-capture .sheet-table select {
 }
 .bl-pref-badge.female {
   background: #8e44ad;
+}
+
+/* タイムボード：時間が重なっている予約は赤い枠を点滅させる */
+.tb-overlap {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  z-index: 3;
+  border: 3px solid #ff0000;
+  border-radius: 8px;
+  /* 赤やピンクのコース色でも枠が分かるように、内側と外側を白で縁取る */
+  box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px #fff, 0 0 8px 3px rgba(255, 0, 0, 0.8);
+  pointer-events: none;
+  animation: tb-overlap-blink 0.9s ease-in-out infinite;
+}
+@keyframes tb-overlap-blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+/* タイムボード：一番下の仮置き行 */
+.tb-row-parking {
+  background: rgba(100, 116, 139, 0.08);
+  border-top: 2px dashed #94a3b8;
+}
+
+/* 重なって下にずらした予約は高さが低いので、コースとお名前を1行に並べる */
+.tb-block.shifted {
+  white-space: nowrap;
+}
+.tb-block.shifted > .bl-course.has-badges {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-right: 5px;
+}
+.tb-block.shifted > .bl-name {
+  display: inline;
+  vertical-align: middle;
 }

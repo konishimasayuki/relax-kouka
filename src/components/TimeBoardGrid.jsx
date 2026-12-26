@@ -53,6 +53,51 @@ function computeOffDuty(ranges, dayStart, dayEnd) {
   return segments;
 }
 
+// 画面に描くブロックの長さ（コース＋オプション＋延長）
+function bookingMinutes(course) {
+  return (
+    (Number(course?.minutes || 0) || 60) +
+    Number(course?.optionMinutes || 0) +
+    Number(course?.extensionMinutes || 0)
+  );
+}
+
+// 時間が重ならないものは同じ段に詰め、重なるものは下の段にずらす
+function assignLanes(items) {
+  const map = new Map();
+  const laneEnds = [];
+  for (const it of [...items].sort((a, b) => a.start - b.start)) {
+    let lane = laneEnds.findIndex((end) => end <= it.start);
+    if (lane < 0) lane = laneEnds.length;
+    laneEnds[lane] = it.end;
+    map.set(it.id, lane);
+  }
+  return { map, laneCount: laneEnds.length || 1 };
+}
+
+// 同じ担当の行で、予約どうし・予約と休憩の時間が重なっているものを調べる
+function findOverlaps(apps, breaks) {
+  const items = [
+    ...apps.map((r) => {
+      const start = toMin(r.startTime);
+      return { id: r.id, start, end: start + bookingMinutes(r.course), app: true };
+    }),
+    ...breaks.map((b) => ({ id: b.id, start: toMin(b.start), end: toMin(b.end) })),
+  ];
+  const hit = new Set();
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      const a = items[i];
+      const b = items[j];
+      if ((a.app || b.app) && a.start < b.end && b.start < a.end) {
+        hit.add(a.id);
+        hit.add(b.id);
+      }
+    }
+  }
+  return { hit, lanes: assignLanes(items.filter((x) => x.app)).map, items };
+}
+
 /**
  * タイムボードの描画本体（通常画面／別ウィンドウ表示の両方から使う共通部品）
  * props: stores, staff, records, shifts, date, onSelect(record), hourWidth（1時間分の幅px、既定56）
@@ -126,11 +171,11 @@ export default function TimeBoardGrid({
 
   const handleBlockPointerDown = (e, r, kind = "record") => {
     e.stopPropagation();
-    // 予約申請・未定の予約はどちらも「スタッフ行の下」に表示されているため、
-    // ドラッグの基準位置もスタッフ行の一番下＋1として扱う（おおよその位置で構わない：
-    // 最終的な担当・時間はドロップ位置から計算するため、多少ずれても実害はない）。
+    // 予約申請・担当未定の予約は一番下の「仮置き」行にある。段がずれている分も足して基準にする
     const rowIndex =
-      kind === "bookingReq" || !r.staffId ? staffIdsToday.length : staffIdsToday.indexOf(r.staffId);
+      kind === "bookingReq" || !r.staffId
+        ? staffIdsToday.length + (parkLaneOf.map.get(r.id) || 0)
+        : staffIdsToday.indexOf(r.staffId);
     const info = {
       recordId: r.id,
       kind,
@@ -190,14 +235,14 @@ export default function TimeBoardGrid({
           Math.min(START_HOUR * 60, d.origStartMin),
           d.origStartMin + deltaMin,
         );
-          const rowDelta = Math.round(d.dyPx / ROW_H);
-          let newRowIndex = d.origRowIndex + rowDelta;
-          newRowIndex = Math.max(-1, Math.min(staffIdsToday.length - 1, newRowIndex));
-          const newStaffId = newRowIndex === -1 ? "" : staffIdsToday[newRowIndex];
-          onAcceptBookingRequestDrop?.(req, {
-            startTime: minToHHMM(newStartMin),
-            staffId: newStaffId,
-          });
+          const newRowIndex = Math.max(0, d.origRowIndex + Math.round(d.dyPx / ROW_H));
+          // スタッフの行に置いた時だけ受け入れる（仮置き行の中で動かしただけでは何もしない）
+          if (newRowIndex < staffIdsToday.length) {
+            onAcceptBookingRequestDrop?.(req, {
+              startTime: minToHHMM(newStartMin),
+              staffId: staffIdsToday[newRowIndex],
+            });
+          }
         }
       } else if (!d.moved && req) {
         // 素早いクリック＝内容確認モーダルを開く（従来通り）
@@ -215,10 +260,9 @@ export default function TimeBoardGrid({
           Math.min(START_HOUR * 60, d.origStartMin),
           d.origStartMin + deltaMin,
         );
-        const rowDelta = Math.round(d.dyPx / ROW_H);
-        let newRowIndex = d.origRowIndex + rowDelta;
-        newRowIndex = Math.max(-1, Math.min(staffIdsToday.length - 1, newRowIndex));
-        const newStaffId = newRowIndex === -1 ? "" : staffIdsToday[newRowIndex];
+        const newRowIndex = Math.max(0, d.origRowIndex + Math.round(d.dyPx / ROW_H));
+        // スタッフの行より下は「仮置き」（担当未定）
+        const newStaffId = staffIdsToday[newRowIndex] || "";
         if (newStartMin !== d.origStartMin || newStaffId !== rec.staffId) {
           onMove?.(rec, { startTime: minToHHMM(newStartMin), staffId: newStaffId });
         }
@@ -356,31 +400,7 @@ export default function TimeBoardGrid({
     [records],
   );
 
-  // 担当未定の予約が時間帯で重なる場合、段を分けて縦に並べる（貪欲法でレーン割り当て）
-  const unassignedLaneOf = useMemo(() => {
-    const map = new Map();
-    const laneEnds = [];
-    for (const r of unassignedApps) {
-      const s = toMin(r.startTime);
-      const e = s + (totalMinutes(r.course) || 60);
-      let placed = false;
-      for (let i = 0; i < laneEnds.length; i++) {
-        if (laneEnds[i] <= s) {
-          laneEnds[i] = e;
-          map.set(r.id, i);
-          placed = true;
-          break;
-        }
-      }
-      if (!placed) {
-        laneEnds.push(e);
-        map.set(r.id, laneEnds.length - 1);
-      }
-    }
-    return { map, laneCount: laneEnds.length || 1 };
-  }, [unassignedApps]);
-
-  // 予約申請（未対応）を時間順に並べ、重なる場合は段を分ける
+  // 予約申請（未対応）
   const sortedBookingRequests = useMemo(
     () =>
       [...bookingRequests]
@@ -388,28 +408,22 @@ export default function TimeBoardGrid({
         .sort((a, b) => toMin(a.desiredTime) - toMin(b.desiredTime)),
     [bookingRequests],
   );
-  const bookingReqLaneOf = useMemo(() => {
-    const map = new Map();
-    const laneEnds = [];
-    for (const r of sortedBookingRequests) {
-      const s = toMin(r.desiredTime);
-      const e = s + 60; // 予約申請はメニュー時間が分からないため仮に60分幅で表示
-      let placed = false;
-      for (let i = 0; i < laneEnds.length; i++) {
-        if (laneEnds[i] <= s) {
-          laneEnds[i] = e;
-          map.set(r.id, i);
-          placed = true;
-          break;
-        }
-      }
-      if (!placed) {
-        laneEnds.push(e);
-        map.set(r.id, laneEnds.length - 1);
-      }
-    }
-    return { map, laneCount: laneEnds.length || 1 };
-  }, [sortedBookingRequests]);
+
+  // 一番下の「仮置き」行：担当未定の予約と予約申請をまとめて表示し、時間が重なる場合は段を分ける
+  const parkLaneOf = useMemo(() => {
+    const items = [
+      ...unassignedApps.map((r) => {
+        const start = toMin(r.startTime);
+        return { id: r.id, start, end: start + bookingMinutes(r.course) };
+      }),
+      // 予約申請はメニュー時間が分からないため仮に60分幅で表示
+      ...sortedBookingRequests.map((r) => {
+        const start = toMin(r.desiredTime);
+        return { id: r.id, start, end: start + 60 };
+      }),
+    ];
+    return assignLanes(items);
+  }, [unassignedApps, sortedBookingRequests]);
 
   const hours = [];
   for (let h = START_HOUR; h < END_HOUR; h++) hours.push(h);
@@ -494,6 +508,7 @@ export default function TimeBoardGrid({
             offDuty: [],
             breaks: [],
           };
+          const overlap = findOverlaps(apps, staffBreaks);
           return (
             <div className="tb-row" key={staffId}>
               <div
@@ -560,11 +575,16 @@ export default function TimeBoardGrid({
                   const optionLbl = optionLabel(r.course);
                   const extensionLbl = extensionLabel(r.course);
                   const dragStyle = dragTransform(r.id);
+                  // 重なっている予約は、下に隠れた方も見えるように下へ少しずらす
+                  const shift =
+                    overlap.hit.has(r.id) && overlap.lanes.get(r.id) % 2 === 1
+                      ? { top: 22, bottom: 2 }
+                      : {};
                   return [
                     <div
-                      className="tb-block"
+                      className={shift.top ? "tb-block shifted" : "tb-block"}
                       key={`${r.id}-c`}
-                      style={{ ...blockStyle(start, courseMins, courseColor), zIndex: 3, ...dragStyle }}
+                      style={{ ...blockStyle(start, courseMins, courseColor), zIndex: 3, ...shift, ...dragStyle }}
                       onPointerDown={(e) => handleBlockPointerDown(e, r)}
                       onPointerMove={handleBlockPointerMove}
                       onPointerUp={handleBlockPointerUp}
@@ -631,6 +651,7 @@ export default function TimeBoardGrid({
                         key={`${r.id}-o`}
                         style={{
                           ...blockStyle(start + courseMins, optionMins, optionColor),
+                          ...shift,
                           ...dragStyle,
                         }}
                         onPointerDown={(e) => handleBlockPointerDown(e, r)}
@@ -651,6 +672,7 @@ export default function TimeBoardGrid({
                             extensionMins,
                             extensionColor,
                           ),
+                          ...shift,
                           ...dragStyle,
                         }}
                         onPointerDown={(e) => handleBlockPointerDown(e, r)}
@@ -663,6 +685,20 @@ export default function TimeBoardGrid({
                     ),
                   ];
                 })}
+
+                {overlap.items
+                  .filter((x) => overlap.hit.has(x.id))
+                  .map((x) => (
+                    <div
+                      className="tb-overlap"
+                      key={`ov-${x.id}`}
+                      style={{
+                        ...fillStyle(x.start, x.end),
+                        ...(x.app && overlap.lanes.get(x.id) % 2 === 1 && { top: 22, bottom: 2 }),
+                        ...(x.app && dragTransform(x.id)),
+                      }}
+                    />
+                  ))}
               </div>
               {isPC && (
                 <div
@@ -680,10 +716,10 @@ export default function TimeBoardGrid({
           );
         })}
 
-        {unassignedApps.length > 0 && (
-          <div className="tb-row" style={{ height: ROW_H * unassignedLaneOf.laneCount }}>
+        {/* 一番下の「仮置き」行：いつも表示。移動中の予約を置いたり、担当未定・予約申請を置く */}
+        <div className="tb-row tb-row-parking" style={{ height: ROW_H * parkLaneOf.laneCount }}>
             <div className="tb-bed" style={{ width: STAFF_COL_W }}>
-              <span className="b-name muted">未定</span>
+              <span className="b-name muted">仮置き</span>
             </div>
             <div className="tb-lane" style={{ width: laneW, flex: laneFlex }}>
               <div className="tb-closed" style={fillStyle(CLOSE_MIN, END_HOUR * 60)} />
@@ -707,7 +743,7 @@ export default function TimeBoardGrid({
                 const courseLbl = courseOnlyBoardLabel(r.course);
                 const optionLbl = optionLabel(r.course);
                 const extensionLbl = extensionLabel(r.course);
-                const lane = unassignedLaneOf.map.get(r.id) || 0;
+                const lane = parkLaneOf.map.get(r.id) || 0;
                 const laneStyle = { top: lane * ROW_H + 4, height: ROW_H - 8 };
                 const dragStyle = dragTransform(r.id);
                 return [
@@ -823,36 +859,10 @@ export default function TimeBoardGrid({
                   ),
                 ];
               })}
-            </div>
-            {isPC && (
-              <div className="tb-bed tb-bed-end" style={{ width: STAFF_COL_W }}>
-                <span className="b-name muted">未定</span>
-              </div>
-            )}
-          </div>
-        )}
-
-        {sortedBookingRequests.length > 0 && (
-          <div
-            className="tb-row tb-row-bookingreq"
-            style={{ height: ROW_H * bookingReqLaneOf.laneCount }}
-          >
-            <div className="tb-bed" style={{ width: STAFF_COL_W }}>
-              <span className="b-name muted">予約申請</span>
-            </div>
-            <div className="tb-lane" style={{ width: laneW, flex: laneFlex }}>
-              <div className="tb-closed" style={fillStyle(CLOSE_MIN, END_HOUR * 60)} />
-              {gridMarks.map((g, i) => (
-                <div
-                  className={g.major ? "tb-gridline" : "tb-gridline-minor"}
-                  key={i}
-                  style={{ left: g.pos }}
-                />
-              ))}
 
               {sortedBookingRequests.map((r) => {
                 const start = toMin(r.desiredTime);
-                const lane = bookingReqLaneOf.map.get(r.id) || 0;
+                const lane = parkLaneOf.map.get(r.id) || 0;
                 const laneStyle = { top: lane * ROW_H + 4, height: ROW_H - 8 };
                 const dragStyle = dragTransform(r.id);
                 return (
@@ -873,11 +883,10 @@ export default function TimeBoardGrid({
             </div>
             {isPC && (
               <div className="tb-bed tb-bed-end" style={{ width: STAFF_COL_W }}>
-                <span className="b-name muted">予約申請</span>
+                <span className="b-name muted">仮置き</span>
               </div>
             )}
-          </div>
-        )}
+        </div>
       </div>
     </div>
     </>
