@@ -550,16 +550,20 @@ export default function ReceptionList() {
                       <td className="c-center">
                         <input
                           type="checkbox"
-                          checked={!!r?.couponCheck}
+                          // クーポンを使った受付は自動でチェックが付く（外すにはクーポンを外す）
+                          checked={!!(r?.course?.couponId || r?.couponCheck)}
+                          title={r?.course?.couponName ? `クーポン：${r.course.couponName}` : undefined}
                           disabled={!r}
                           onChange={(e) => updateRecord(r, rowKey, { couponCheck: e.target.checked })}
                         />
                       </td>
-                      <td
-                        className="c-center clickable"
-                        onClick={() => updateRecord(r, rowKey, { nominate: !r?.nominate })}
-                      >
-                        {r?.nominate ? "○" : ""}
+                      <td className="c-center">
+                        <input
+                          type="checkbox"
+                          checked={!!r?.nominate}
+                          disabled={!r}
+                          onChange={(e) => updateRecord(r, rowKey, { nominate: e.target.checked })}
+                        />
                       </td>
                       <td className="c-center">
                         <input
