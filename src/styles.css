@@ -2785,3 +2785,23 @@ body.pdf-capture .sheet-table select {
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
   }
 }
+.booking-toast {
+  max-height: calc(100vh - 80px);
+}
+.booking-toast-item {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+.booking-toast-title {
+  font-weight: 700;
+  font-size: 14px;
+}
+.booking-toast-label {
+  color: #6b7280;
+}
+.booking-toast {
+  width: min(400px, calc(100vw - 32px));
+  max-width: none;
+  overflow-y: auto;
+}

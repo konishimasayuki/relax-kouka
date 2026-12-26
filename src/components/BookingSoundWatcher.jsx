@@ -10,7 +10,7 @@ import {
   writeCookie,
 } from "../sound.js";
 
-const CHECK_MS = 4000;
+const CHECK_MS = 20000;
 const CHIMED_COOKIE = "relax_chimed"; // 別ウィンドウと二重に鳴らさないための目印
 
 // ログイン中の人に関係する予約申請だけを対象にする
@@ -22,11 +22,29 @@ function isMine(r) {
   return true;
 }
 
+// お知らせに出す内容（[見出し, 値] の並び。値が空の行は出さない）
+function detailRows(r, storeName) {
+  const room = [r.stayBuilding, r.room].filter(Boolean).join("　");
+  const rows =
+    r.type === "fortune"
+      ? [
+          ["コース", r.course],
+          ["人数", r.people],
+        ]
+      : [
+          ["店舗", storeName],
+          ["コース", r.menu],
+          ["オプション", r.option || "なし"],
+          ["金額", r.price],
+        ];
+  return [...rows, ["宿泊棟・部屋", room], ["電話", r.phone]].filter(([, v]) => v);
+}
+
 /** パソコンで開いている間、ネット予約が新しく入ったら通知音と画面表示で知らせる */
 export default function BookingSoundWatcher() {
   const knownRef = useRef(null);
   const latestRef = useRef(""); // 確認済みの一番新しい申請ID
-  const [notice, setNotice] = useState(null); // { lines: string[], muted: boolean }
+  const [notice, setNotice] = useState(null); // { items: {id,title,rows}[], muted: boolean }
 
   useEffect(() => {
     if (!window.matchMedia(PC_QUERY).matches) return;
@@ -57,17 +75,20 @@ export default function BookingSoundWatcher() {
       for (const r of list) knownRef.current.add(r.id);
       if (!fresh.length) return;
 
-      const lines = fresh.map(
-        (r) =>
-          `${r.type === "fortune" ? "占い" : "マッサージ"}　${r.desiredDate || ""} ${r.desiredTime || ""}　${r.name || ""}様`,
-      );
+      // 店舗名を出すために店舗一覧を読む（取れなくてもお知らせは出す）
+      const stores = await api.stores().catch(() => []);
+      const items = fresh.map((r) => ({
+        id: r.id,
+        title: `${r.type === "fortune" ? "占い" : "マッサージ"}　${r.desiredDate || ""} ${r.desiredTime || ""}　${r.name || ""}様`,
+        rows: detailRows(r, stores.find((x) => x.id === r.storeId)?.name),
+      }));
       let muted = false;
       const newest = fresh.map((r) => r.createdAt || "").sort().pop();
       if (loadSoundSetting().on && newest > readCookie(CHIMED_COOKIE)) {
         writeCookie(CHIMED_COOKIE, newest);
         muted = !(await playChime());
       }
-      setNotice((prev) => ({ lines: [...(prev?.lines || []), ...lines], muted }));
+      setNotice((prev) => ({ items: [...(prev?.items || []), ...items], muted }));
       // タイムボードの予約申請も、お知らせと同時に表示させる
       window.dispatchEvent(new Event("relax:new-booking"));
     };
@@ -97,8 +118,16 @@ export default function BookingSoundWatcher() {
   return (
     <div className="booking-toast" role="alert">
       <strong>🔔 新しい予約申請があります</strong>
-      {notice.lines.map((l, i) => (
-        <div key={i}>{l}</div>
+      {notice.items.map((item) => (
+        <div className="booking-toast-item" key={item.id}>
+          <div className="booking-toast-title">{item.title}</div>
+          {item.rows.map(([label, value]) => (
+            <div key={label}>
+              <span className="booking-toast-label">{label}：</span>
+              {value}
+            </div>
+          ))}
+        </div>
       ))}
       {notice.muted && (
         <div className="booking-toast-muted">
