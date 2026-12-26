@@ -606,6 +606,11 @@ export default function TimeBoardGrid({
                             メ済
                           </span>
                         )}
+                        {r.paid && (
+                          <span className="bl-paid-badge" title="支払い済み">
+                            💴済
+                          </span>
+                        )}
                         <span className="bl-label">{courseLbl}</span>
                       </div>
                       <div className="bl-name">
@@ -757,6 +762,11 @@ export default function TimeBoardGrid({
                           title={`確定メール送信済み：${new Date(r.confirmEmailSentAt).toLocaleString("ja-JP")}`}
                         >
                           メ済
+                        </span>
+                      )}
+                      {r.paid && (
+                        <span className="bl-paid-badge" title="支払い済み">
+                          💴済
                         </span>
                       )}
                       <span className="bl-label">{courseLbl}</span>

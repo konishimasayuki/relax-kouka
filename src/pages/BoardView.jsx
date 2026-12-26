@@ -682,6 +682,14 @@ export default function BoardView() {
                   />
                   キャッチ
                 </label>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={!!sel.paid}
+                    onChange={(e) => updateSel({ paid: e.target.checked })}
+                  />
+                  支払い済み
+                </label>
               </div>
             </div>
 

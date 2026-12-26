@@ -36,6 +36,7 @@ function emptyForm(date, storeId) {
     },
     nominate: false,
     catchCheck: false,
+    paid: false,
     pregnancy: false,
     femalePreferred: false,
     malePreferred: false,
@@ -435,6 +436,14 @@ export default function NewReceptionModal({
                 onChange={(e) => setForm({ ...form, catchCheck: e.target.checked })}
               />
               キャッチ
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={!!form.paid}
+                onChange={(e) => setForm({ ...form, paid: e.target.checked })}
+              />
+              支払い済み
             </label>
           </div>
         </div>
