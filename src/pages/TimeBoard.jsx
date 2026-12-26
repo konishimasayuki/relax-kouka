@@ -81,6 +81,13 @@ export default function TimeBoard() {
     setUndoStack([]);
   }, [date, ready]);
 
+  // 右上に新しい予約申請のお知らせが出たら、タイムボードにもすぐ表示する
+  useEffect(() => {
+    const onNewBooking = () => api.bookingRequests().then(setBookingRequests).catch(() => {});
+    window.addEventListener("relax:new-booking", onNewBooking);
+    return () => window.removeEventListener("relax:new-booking", onNewBooking);
+  }, []);
+
   // ローディング表示を出さずに裏で読み直す（20秒おきの自動更新用）。
   // 失敗しても画面は今の状態のまま（次回のタイマーでまた試す）。
   const silentReload = async () => {

@@ -153,6 +153,10 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   try {
     if (req.method === "GET") {
+      // 通知用：一番新しい申請のIDだけを返す（数秒おきに確認するので、一覧は読まずに軽くする）
+      if (req.query?.latest) {
+        return res.json({ latest: (await redis.lindex(`${NS}:ids`, -1)) || "" });
+      }
       const list = await listAll(NS);
       // 新しいものが上に来るよう作成日時の降順で返す
       list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));

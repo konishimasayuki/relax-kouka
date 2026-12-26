@@ -94,6 +94,7 @@ export const api = {
   testEmail: (to, type) => req("emailTest", { method: "POST", body: JSON.stringify({ to, type }) }),
 
   bookingRequests: () => req("bookingRequests"),
+  latestBookingRequest: () => req("bookingRequests?latest=1"),
   saveBookingRequest: (r) =>
     req("bookingRequests", { method: "POST", body: JSON.stringify(r) }),
   deleteBookingRequest: (id) =>

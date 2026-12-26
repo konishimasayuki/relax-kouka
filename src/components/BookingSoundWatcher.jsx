@@ -10,7 +10,7 @@ import {
   writeCookie,
 } from "../sound.js";
 
-const CHECK_MS = 20000;
+const CHECK_MS = 4000;
 const CHIMED_COOKIE = "relax_chimed"; // 別ウィンドウと二重に鳴らさないための目印
 
 // ログイン中の人に関係する予約申請だけを対象にする
@@ -25,19 +25,27 @@ function isMine(r) {
 /** パソコンで開いている間、ネット予約が新しく入ったら通知音と画面表示で知らせる */
 export default function BookingSoundWatcher() {
   const knownRef = useRef(null);
+  const latestRef = useRef(""); // 確認済みの一番新しい申請ID
   const [notice, setNotice] = useState(null); // { lines: string[], muted: boolean }
 
   useEffect(() => {
     if (!window.matchMedia(PC_QUERY).matches) return;
     let alive = true;
-    const check = async () => {
+    let checking = false; // 通信が遅い時に確認が重ならないようにする
+    const fetchNew = async () => {
       let list;
+      let latest;
       try {
+        ({ latest } = await api.latestBookingRequest());
+        // 新しい申請が無ければ、一覧は読まない
+        if (knownRef.current && latest === latestRef.current) return;
         list = await api.bookingRequests();
       } catch {
         return;
       }
       if (!alive || !Array.isArray(list)) return;
+      // 保存の途中で一覧にまだ出ていない時は、次の回にもう一度読む
+      if (!latest || list.some((r) => r.id === latest)) latestRef.current = latest;
       // 開いた直後にある分は「確認済み」とみなして鳴らさない
       if (!knownRef.current) {
         knownRef.current = new Set(list.map((r) => r.id));
@@ -60,6 +68,17 @@ export default function BookingSoundWatcher() {
         muted = !(await playChime());
       }
       setNotice((prev) => ({ lines: [...(prev?.lines || []), ...lines], muted }));
+      // タイムボードの予約申請も、お知らせと同時に表示させる
+      window.dispatchEvent(new Event("relax:new-booking"));
+    };
+    const check = async () => {
+      if (checking) return;
+      checking = true;
+      try {
+        await fetchNew();
+      } finally {
+        checking = false;
+      }
     };
 
     window.addEventListener("pointerdown", unlockSound);
