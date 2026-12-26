@@ -35,6 +35,7 @@ function emptyForm(date, storeId) {
       extensionColor: "",
     },
     nominate: false,
+    catchCheck: false,
     pregnancy: false,
     femalePreferred: false,
     malePreferred: false,
@@ -426,6 +427,14 @@ export default function NewReceptionModal({
                 onChange={(e) => setForm({ ...form, malePreferred: e.target.checked, ...(e.target.checked && { femalePreferred: false }) })}
               />
               男性希望
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={!!form.catchCheck}
+                onChange={(e) => setForm({ ...form, catchCheck: e.target.checked })}
+              />
+              キャッチ
             </label>
           </div>
         </div>

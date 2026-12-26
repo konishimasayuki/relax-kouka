@@ -981,6 +981,14 @@ export default function TimeBoard() {
                   />
                   男性希望
                 </label>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={!!sel.catchCheck}
+                    onChange={(e) => updateSel({ catchCheck: e.target.checked })}
+                  />
+                  キャッチ
+                </label>
               </div>
             </div>
 
