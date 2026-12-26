@@ -37,6 +37,7 @@ function emptyForm(date, storeId) {
     nominate: false,
     pregnancy: false,
     femalePreferred: false,
+    malePreferred: false,
     staffId: "",
     startTime: "",
     payment: "現金",
@@ -414,9 +415,17 @@ export default function NewReceptionModal({
               <input
                 type="checkbox"
                 checked={form.femalePreferred}
-                onChange={(e) => setForm({ ...form, femalePreferred: e.target.checked })}
+                onChange={(e) => setForm({ ...form, femalePreferred: e.target.checked, ...(e.target.checked && { malePreferred: false }) })}
               />
               女性希望
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={form.malePreferred}
+                onChange={(e) => setForm({ ...form, malePreferred: e.target.checked, ...(e.target.checked && { femalePreferred: false }) })}
+              />
+              男性希望
             </label>
           </div>
         </div>

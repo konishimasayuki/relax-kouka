@@ -571,6 +571,16 @@ export default function TimeBoardGrid({
                       onPointerCancel={handleBlockPointerUp}
                     >
                       <div className="bl-course has-badges">
+                        {r.malePreferred && (
+                          <span className="bl-pref-badge male" title="男性希望">
+                            男
+                          </span>
+                        )}
+                        {r.femalePreferred && (
+                          <span className="bl-pref-badge female" title="女性希望">
+                            女
+                          </span>
+                        )}
                         {r.pregnancy && (
                           <span className="bl-pregnancy-badge" title="妊婦">
                             妊
@@ -711,6 +721,16 @@ export default function TimeBoardGrid({
                     onPointerCancel={handleBlockPointerUp}
                   >
                     <div className="bl-course has-badges">
+                      {r.malePreferred && (
+                        <span className="bl-pref-badge male" title="男性希望">
+                          男
+                        </span>
+                      )}
+                      {r.femalePreferred && (
+                        <span className="bl-pref-badge female" title="女性希望">
+                          女
+                        </span>
+                      )}
                       {r.pregnancy && (
                         <span className="bl-pregnancy-badge" title="妊婦">
                           妊

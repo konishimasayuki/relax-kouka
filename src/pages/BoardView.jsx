@@ -654,9 +654,17 @@ export default function BoardView() {
                   <input
                     type="checkbox"
                     checked={!!sel.femalePreferred}
-                    onChange={(e) => updateSel({ femalePreferred: e.target.checked })}
+                    onChange={(e) => updateSel({ femalePreferred: e.target.checked, ...(e.target.checked && { malePreferred: false }) })}
                   />
                   女性希望
+                </label>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={!!sel.malePreferred}
+                    onChange={(e) => updateSel({ malePreferred: e.target.checked, ...(e.target.checked && { femalePreferred: false }) })}
+                  />
+                  男性希望
                 </label>
               </div>
             </div>
