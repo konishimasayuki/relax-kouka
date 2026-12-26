@@ -1406,7 +1406,7 @@
   }
   function menusForCurrentStore() {
     const realId = STORES[currentStore]?.realId;
-    return sortByOrderLocal(allRealMenus.filter(m => m.storeId === realId)).map(formatMenu);
+    return sortByOrderLocal(allRealMenus.filter(m => m.storeId === realId && !m.hidden)).map(formatMenu);
   }
   function optionsForCurrentStore() {
     const realId = STORES[currentStore]?.realId;

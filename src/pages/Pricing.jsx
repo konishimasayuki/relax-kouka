@@ -25,6 +25,7 @@ function emptyMenu(storeId, isHome, brand) {
     interval: isHome ? 0 : 20,
     description: "",
     order: 0,
+    hidden: false,
   };
 }
 
@@ -296,7 +297,25 @@ export default function Pricing() {
                           }}
                         />
                       </td>
-                      <td>{m.name}</td>
+                      <td>
+                        {m.name}
+                        {m.hidden && (
+                          <span
+                            style={{
+                              marginLeft: 6,
+                              padding: "2px 8px",
+                              borderRadius: 999,
+                              fontSize: 11,
+                              fontWeight: 700,
+                              whiteSpace: "nowrap",
+                              background: "#e5e7eb",
+                              color: "#4b5563",
+                            }}
+                          >
+                            お客様に非表示
+                          </span>
+                        )}
+                      </td>
                       <td>{m.displayName || <span className="muted">—</span>}</td>
                       <td className="num">{m.minutes}分</td>
                       <td className="num">{yen(m.price)}</td>
@@ -587,6 +606,28 @@ export default function Pricing() {
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
                 />
               </div>
+            </div>
+            <div className="field">
+              <label>お客様への表示（予約ページ・サイネージ）</label>
+              <div className="checks">
+                {[
+                  [false, "表示する"],
+                  [true, "表示しない"],
+                ].map(([value, label]) => (
+                  <label className="check" key={label}>
+                    <input
+                      type="radio"
+                      name="menu-hidden"
+                      checked={!!form.hidden === value}
+                      onChange={() => setForm({ ...form, hidden: value })}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              <span className="muted" style={{ fontSize: 12 }}>
+                表示しないコースも、受付やタイムボードでは今まで通り選べます
+              </span>
             </div>
             <div className="field">
               <label>売上の帰属先（受付一覧表・個人別日計表・給料をこの区分で分けます）</label>

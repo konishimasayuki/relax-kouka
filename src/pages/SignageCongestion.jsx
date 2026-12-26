@@ -104,7 +104,7 @@ export default function SignageCongestion() {
   const homeStore =
     stores.find((s) => s.isHome) || stores.find((s) => s.building?.includes("パレス")) || stores[0];
   const menuList = [...menus]
-    .filter((m) => m.storeId === homeStore?.id)
+    .filter((m) => m.storeId === homeStore?.id && !m.hidden)
     .sort((a, b) => (a.order || 0) - (b.order || 0))
     .slice(0, 12);
 
