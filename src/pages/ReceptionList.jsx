@@ -39,7 +39,6 @@ function emptyRecord(storeId, date) {
     nominate: false,
     done: false,
     couponCheck: false,
-    catchCheck: false,
     cashNote: "",
     staffId: "",
     startTime: "",
@@ -365,8 +364,11 @@ export default function ReceptionList() {
                     <br />
                     チェック
                   </th>
-                  <th>指名</th>
-                  <th>キャッチ</th>
+                  <th>
+                    指名/
+                    <br />
+                    キャッチ
+                  </th>
                   <th>担当</th>
                   <th>開始時間</th>
                   <th>支払方法</th>
@@ -563,14 +565,6 @@ export default function ReceptionList() {
                           checked={!!r?.nominate}
                           disabled={!r}
                           onChange={(e) => updateRecord(r, rowKey, { nominate: e.target.checked })}
-                        />
-                      </td>
-                      <td className="c-center">
-                        <input
-                          type="checkbox"
-                          checked={!!r?.catchCheck}
-                          disabled={!r}
-                          onChange={(e) => updateRecord(r, rowKey, { catchCheck: e.target.checked })}
                         />
                       </td>
                       <td className="c-center">

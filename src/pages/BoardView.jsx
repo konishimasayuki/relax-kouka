@@ -648,7 +648,7 @@ export default function BoardView() {
                     checked={!!sel.nominate}
                     onChange={(e) => updateSel({ nominate: e.target.checked })}
                   />
-                  指名
+                  指名/キャッチ
                 </label>
                 <label className="check">
                   <input
@@ -673,14 +673,6 @@ export default function BoardView() {
                     onChange={(e) => updateSel({ malePreferred: e.target.checked, ...(e.target.checked && { femalePreferred: false }) })}
                   />
                   男性希望
-                </label>
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    checked={!!sel.catchCheck}
-                    onChange={(e) => updateSel({ catchCheck: e.target.checked })}
-                  />
-                  キャッチ
                 </label>
                 <label className="check">
                   <input
