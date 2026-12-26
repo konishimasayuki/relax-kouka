@@ -101,7 +101,7 @@ async function notifyOnCreate(saved, config) {
   const storeName = await storeNameFor(saved);
   try {
     const groupId = saved.type === "massage" ? config.massageGroupId : config.fortuneGroupId;
-    if (config.lineToken && groupId) {
+    if (config.lineBookingEnabled !== false && config.lineToken && groupId) {
       await sendLineMessage(config.lineToken, groupId, lineTextFor(saved, storeName));
     }
   } catch (e) {

@@ -63,6 +63,7 @@ export default function Settings() {
   const [couponList, setCouponList] = useState([]);
   const [couponForm, setCouponForm] = useState(null);
   const [notifyConfig, setNotifyConfig] = useState({
+    lineBookingEnabled: true,
     lineToken: "",
     massageGroupId: "",
     fortuneGroupId: "",
@@ -119,6 +120,20 @@ export default function Settings() {
       setNotifyConfig(saved);
       setNotifySaved(true);
       setTimeout(() => setNotifySaved(false), 2000);
+    } catch (e) {
+      alert(`保存失敗: ${e.message}`);
+    } finally {
+      setNotifyBusy(false);
+    }
+  };
+
+  // オン・オフは押した時点で保存する（ほかの入力途中の内容は保存しない）
+  const toggleLineBooking = async (enabled) => {
+    setNotifyBusy(true);
+    try {
+      const current = await api.notifyConfig();
+      await api.saveNotifyConfig({ ...current, lineBookingEnabled: enabled });
+      setNotifyConfig((prev) => ({ ...prev, lineBookingEnabled: enabled }));
     } catch (e) {
       alert(`保存失敗: ${e.message}`);
     } finally {
@@ -720,6 +735,31 @@ export default function Settings() {
       {tab === "notify" && (
         <div>
           <div className="card">
+            <div className="field">
+              <label>LINEの予約通知</label>
+              <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
+                {[
+                  { value: true, label: "送信する（オン）" },
+                  { value: false, label: "送信しない（オフ）" },
+                ].map((o) => (
+                  <label key={o.label} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <input
+                      type="radio"
+                      name="lineBookingEnabled"
+                      style={{ width: "auto" }}
+                      checked={(notifyConfig.lineBookingEnabled !== false) === o.value}
+                      disabled={notifyBusy}
+                      onChange={() => toggleLineBooking(o.value)}
+                    />
+                    {o.label}
+                  </label>
+                ))}
+              </div>
+              <p className="muted" style={{ fontSize: 12.5, margin: "6px 0 0" }}>
+                押すとすぐに保存されます。オフの間も、予約の受付・メール・アプリ通知は今まで通りです。
+              </p>
+            </div>
+
             <div className="field">
               <label>LINEトークン（チャネルアクセストークン）</label>
               <input

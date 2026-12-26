@@ -10,6 +10,7 @@ const KEY = "notify:config";
 
 function emptyConfig() {
   return {
+    lineBookingEnabled: true, // 予約申請をLINEへ送るか
     lineToken: "",
     massageGroupId: "",
     fortuneGroupId: "",
