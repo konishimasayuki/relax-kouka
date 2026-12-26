@@ -10,12 +10,10 @@ const MENU = [
   { key: "fortune", label: "杉の泉", ico: "🔮" },
   { key: "daily", label: "個人別日計表", ico: "🧾" },
   { key: "payroll", label: "給料", ico: "💴" },
-  { key: "customers", label: "顧客名簿", ico: "👥" },
   { key: "pricing", label: "料金", ico: "💰" },
   { key: "settings", label: "設定", ico: "⚙️" },
   { key: "notifySettings", label: "通知設定", ico: "🔔" },
   { key: "signageSettings", label: "サイネージ設定", ico: "📺" },
-  { key: "debugRequests", label: "デバッグ依頼", ico: "🛠️" },
 ];
 
 export default function Layout({ page, setPage, role, staffSession, isAdminUser, onLogout, children }) {
