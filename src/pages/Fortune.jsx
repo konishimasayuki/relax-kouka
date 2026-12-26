@@ -74,6 +74,12 @@ function colorOf(staffId, staffList) {
   return FORTUNE_COLORS[idx < 0 ? 0 : idx % FORTUNE_COLORS.length];
 }
 
+// 占いの予約申請は金額の欄を持たないため、コースの文字（例：お試し 20分（¥2,800））から料金を読み取る
+function fortuneRequestPrice(r) {
+  const fromCourse = String(r.course || "").match(/[¥￥]\s*([\d,]+)/)?.[1];
+  return Number(String(r.price || fromCourse || "0").replace(/[^\d]/g, "")) || 0;
+}
+
 // ---- 占いタイムボード用（マッサージ側のタイムボードとは完全に別実装・移動ロジックなし） ----
 const FTB_HOUR_START = 11;
 const FTB_HOUR_END = 24; // 表示ラベルは 11〜23
@@ -218,7 +224,7 @@ export default function Fortune() {
     setBusy(true);
     try {
       const minutesMatch = String(r.course || "").match(/(\d+)\s*分/);
-      const priceNum = Number(String(r.price || "0").replace(/[^\d]/g, "")) || 0;
+      const priceNum = fortuneRequestPrice(r);
       const newRecord = {
         ...emptyReservation(date),
         customerName: r.name || "",
@@ -405,9 +411,12 @@ export default function Fortune() {
   const toggleCalled = async (checked) => {
     const updated = { ...resForm, calledAt: checked ? new Date().toISOString() : "" };
     setResForm(updated);
+    // まだ保存していない新規の予約は、「保存」を押した時にまとめて保存する
+    if (!updated.id) return;
     try {
-      const saved = await api.saveFortuneReservation(updated);
-      setResForm(saved);
+      // 施術日を書き換え中でも、ここでは元の日付に保存する（二重登録を防ぐ）。日付の移動は「保存」で行う
+      const saved = await api.saveFortuneReservation({ ...updated, date });
+      setResForm({ ...saved, date: updated.date });
       setReservations((prev) => prev.map((x) => (x.id === saved.id ? saved : x)));
     } catch (e) {
       alert(`保存失敗: ${e.message}`);
@@ -416,6 +425,9 @@ export default function Fortune() {
 
   const sendConfirmEmailForRes = async () => {
     if (!resForm?.email) return;
+    if (resForm.id && resForm.date !== date) {
+      return alert("施術日を変えた時は、先に「保存」を押してから、確定メールを送ってください。");
+    }
     if (resForm.confirmEmailSentAt) {
       const ok = confirm(
         `このお客様には ${new Date(resForm.confirmEmailSentAt).toLocaleString(
@@ -439,9 +451,12 @@ export default function Fortune() {
 
   const saveReservation = async () => {
     if (!resForm.customerName.trim()) return alert("お客様名を入力してください");
+    if (!resForm.date) return alert("施術日を入力してください");
     setBusy(true);
     try {
-      await api.saveFortuneReservation(resForm);
+      // 施術日を変えた時は、元の日付から新しい日付へ移動する
+      const moved = resForm.id && resForm.date !== date;
+      await api.saveFortuneReservation(moved ? { ...resForm, movedFrom: date } : resForm);
       await loadReservations();
       await loadWeekCounts();
       setResForm(null);
@@ -1175,7 +1190,10 @@ export default function Fortune() {
               <br />
               コース：{acceptReq.course || "-"}　人数：{acceptReq.people || "-"}
               <br />
-              金額：{acceptReq.price || "-"}
+              金額：
+              {fortuneRequestPrice(acceptReq)
+                ? `¥${fortuneRequestPrice(acceptReq).toLocaleString("ja-JP")}`
+                : "-"}
             </p>
             <p className="muted" style={{ fontSize: 12.5 }}>
               受け入れると、担当未定のままタイムボードに追加されます。担当・詳細はあとから編集できます。

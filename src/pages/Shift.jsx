@@ -170,12 +170,20 @@ export default function Shift() {
     if (days.length === 0) return alert("日付を1つ以上選択してください");
     setBusy(true);
     try {
+      // 同じスタッフのシフトがすでにある日は、二重登録になるので飛ばす。
+      // 他の端末で登録された分も見落とさないよう、保存の直前に読み直す。
+      const latest = await api.shifts();
+      const taken = new Set(
+        latest.filter((s) => s.staffId === monthForm.staffId).map((s) => s.date),
+      );
+      const dateOf = (d) => `${monthForm.month}-${String(d).padStart(2, "0")}`;
+      const targets = days.filter((d) => !taken.has(dateOf(d)));
       await Promise.all(
-        days.map((d) =>
+        targets.map((d) =>
           api.saveShift({
             id: "",
             staffId: monthForm.staffId,
-            date: `${monthForm.month}-${String(d).padStart(2, "0")}`,
+            date: dateOf(d),
             start: monthForm.start,
             end: monthForm.end,
             note: "",
@@ -184,6 +192,14 @@ export default function Shift() {
       );
       await load();
       setMonthForm(null);
+      const skipped = days.filter((d) => taken.has(dateOf(d))).sort((a, b) => a - b);
+      if (skipped.length) {
+        alert(
+          `${targets.length}日分を登録しました。\n` +
+            `すでにシフトがある日（${skipped.join("・")}日）は、そのまま残しています。\n` +
+            "時間を変える場合は、その日のシフトを押して編集してください。",
+        );
+      }
     } catch (e) {
       alert(`保存失敗: ${e.message}`);
     } finally {
@@ -512,7 +528,7 @@ export default function Shift() {
               </div>
             </div>
             <div className="field">
-              <label>対象日（チェックした日だけ登録されます）</label>
+              <label>対象日（チェックした日だけ登録。時間が出ている日は登録済みのため変わりません）</label>
               <div className="toolbar" style={{ marginTop: 0, marginBottom: 6 }}>
                 <button className="btn sm ghost" onClick={() => toggleAllMonthDays(true)}>
                   全選択

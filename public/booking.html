@@ -1735,6 +1735,7 @@
     if (cur === 1 && state.menu) goStep(2);
     else if (cur === 2) goStep(3);
     else if (cur === 3) {
+      if (sendingBooking) return;
       if (isStoppedToday(STORES[currentStore]?.realId || "")) {
         alert("ただいまネット予約を一時停止しております。お電話にてお問い合わせください。");
         return;
@@ -1755,6 +1756,9 @@
       const menu = menusForCurrentStore().find(m => m.id === state.menu);
       const option = optionsForCurrentStore().find(o => o.id === state.option);
       const totalPrice = (menu?.rawPrice || 0) + (option?.rawPrice || 0);
+      const btn = document.getElementById("ctaBtn");
+      btn.disabled = true;
+      btn.textContent = "送信中…";
       submitBookingRequest({
         type: "massage",
         name,
@@ -1768,28 +1772,43 @@
         menu: menu ? menu.name : "",
         option: option ? option.name : "なし",
         price: menu ? `¥${totalPrice.toLocaleString("ja-JP")}` : "",
+      }).then((ok) => {
+        // 届いた時だけ完了画面にする。失敗した時は入力内容を残したまま、もう一度押せるようにする
+        if (ok) goStep(4);
+        else if (getCurrentScreen() === 3) updateCta();
       });
-      goStep(4);
     }
   }
 
-  // 予約申請APIへの送信（失敗しても画面遷移はブロックしない：ネットワーク不調時にお客様を
-  // 足止めしないため。送信結果はコンソールにのみ記録する）
+  // 予約申請APIへの送信。届いたら true、届かなかったらお客様に知らせて false を返す。
+  let sendingBooking = false;
   async function submitBookingRequest(payload) {
+    sendingBooking = true;
     try {
       const res = await fetch("/api/bookingRequests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+      if (res.status === 409) {
+        const data = await res.json().catch(() => ({}));
+        alert(data.error || "ただいまネット予約を一時停止しております。お電話にてお問い合わせください。");
+        return false;
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return true;
     } catch (e) {
       console.error("予約申請の送信に失敗しました", e);
+      alert("予約を送信できませんでした。\n電波の良い場所でもう一度お試しいただくか、お電話にてご予約ください。");
+      return false;
+    } finally {
+      sendingBooking = false;
     }
   }
 
   // ---- 杉の泉（占い）予約の送信 ----
   function submitFortune() {
+    if (sendingBooking) return;
     if (isStoppedToday("fortune")) {
       alert("ただいまネット予約を一時停止しております。お電話にてお問い合わせください。");
       return;
@@ -1812,6 +1831,10 @@
     const courseSelect = document.getElementById("fCourse");
     const course = courseSelect.options[courseSelect.selectedIndex].text;
     const people = document.getElementById("fPeople").value;
+    const btn = document.querySelector(".fortune-submit");
+    const btnLabel = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "送信中…";
     submitBookingRequest({
       type: "fortune",
       name,
@@ -1823,10 +1846,14 @@
       desiredTime: time,
       course,
       people: `${people}名`,
+    }).then((ok) => {
+      btn.disabled = false;
+      btn.textContent = btnLabel;
+      if (!ok) return;
+      document.querySelectorAll(".fortune-wrap").forEach(el => el.style.display = "none");
+      document.getElementById("fortuneDoneWrap").style.display = "block";
+      window.scrollTo(0, document.body.scrollHeight);
     });
-    document.querySelectorAll(".fortune-wrap").forEach(el => el.style.display = "none");
-    document.getElementById("fortuneDoneWrap").style.display = "block";
-    window.scrollTo(0, document.body.scrollHeight);
   }
 
   goStep(0);
