@@ -131,9 +131,11 @@ export default function Payroll() {
       const taxIn = dayRecords.reduce((s, r) => s + Number(r.amount || 0), 0);
       const taxEx = Math.round(taxIn / 1.1);
       const nominateCount = dayRecords.filter((r) => r.nominate).length;
-      const nominateFee = Math.round(
-        dayRecords.filter((r) => r.nominate).reduce((s, r) => s + Number(r.amount || 0), 0) * 0.05,
-      );
+      // 指名歩合＝指名分の売上（税抜）の5%
+      const nominateTaxIn = dayRecords
+        .filter((r) => r.nominate)
+        .reduce((s, r) => s + Number(r.amount || 0), 0);
+      const nominateFee = Math.round(Math.round(nominateTaxIn / 1.1) * 0.05);
       cumTaxIn += taxIn;
 
       const override = rateOf(day, commissionKey);
@@ -274,7 +276,7 @@ export default function Payroll() {
 
           <div className="sheet-title" style={{ margin: "10px 0" }}>
             {storeLabel}　ボディ・フット・リフレ委託料金合計金額　¥
-            {totals.commission.toLocaleString("ja-JP")}
+            {totals.total.toLocaleString("ja-JP")}
           </div>
 
           <table className="sheet-table payroll-table">
@@ -288,6 +290,7 @@ export default function Payroll() {
                 <th>税込累計</th>
                 <th>税抜売上</th>
                 <th>歩合金額</th>
+                <th>指名歩合</th>
                 <th>指名件数</th>
               </tr>
             </thead>
@@ -319,6 +322,9 @@ export default function Payroll() {
                   <td className="c-amount">
                     {r.taxIn ? r.commission.toLocaleString("ja-JP") : ""}
                   </td>
+                  <td className="c-amount">
+                    {r.nominateFee ? r.nominateFee.toLocaleString("ja-JP") : ""}
+                  </td>
                   <td className="c-center">{r.nominateCount ? `${r.nominateCount}件` : "件"}</td>
                 </tr>
               ))}
@@ -333,6 +339,16 @@ export default function Payroll() {
                 <td />
                 <td className="c-amount">{totals.taxEx.toLocaleString("ja-JP")}円</td>
                 <td className="c-amount">{totals.commission.toLocaleString("ja-JP")}円</td>
+                <td className="c-amount">{totals.nominateFee.toLocaleString("ja-JP")}円</td>
+                <td />
+              </tr>
+              <tr>
+                <td className="c-center" colSpan={7}>
+                  委託料請求 合計額（歩合金額＋指名歩合）
+                </td>
+                <td className="c-amount" colSpan={2}>
+                  {totals.total.toLocaleString("ja-JP")}円
+                </td>
                 <td />
               </tr>
             </tfoot>
