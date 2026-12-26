@@ -44,14 +44,16 @@ export default function Dashboard() {
   const stats = useMemo(() => {
     const total = records.reduce((s, r) => s + Number(r.amount || 0), 0);
     const byStore = {};
+    const countByStore = {};
     const byPay = Object.fromEntries(PAYMENTS.map((p) => [p, 0]));
     for (const r of records) {
+      countByStore[r.storeId] = (countByStore[r.storeId] || 0) + 1;
       byStore[r.storeId] = (byStore[r.storeId] || 0) + Number(r.amount || 0);
       if (byPay[r.payment] === undefined) byPay[r.payment] = 0;
       byPay[r.payment] += Number(r.amount || 0);
     }
     const avg = records.length ? Math.round(total / records.length) : 0;
-    return { total, count: records.length, avg, byStore, byPay };
+    return { total, count: records.length, avg, byStore, countByStore, byPay };
   }, [records]);
 
   // 明日のスタッフ稼働人数（店舗を跨いで動くため全店舗合計として算出）
@@ -107,6 +109,7 @@ export default function Dashboard() {
                 <thead>
                   <tr>
                     <th>店舗</th>
+                    <th className="num">件数</th>
                     <th className="num">売上</th>
                   </tr>
                 </thead>
@@ -114,6 +117,7 @@ export default function Dashboard() {
                   {stores.map((s) => (
                     <tr key={s.id}>
                       <td>{s.name}</td>
+                      <td className="num">{stats.countByStore[s.id] || 0}件</td>
                       <td className="num">
                         {Number(stats.byStore[s.id] || 0).toLocaleString("ja-JP")}
                       </td>
