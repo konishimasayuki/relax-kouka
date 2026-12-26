@@ -8,6 +8,7 @@ import {
   staffDisplayName,
   totalMinutes,
 } from "../api.js";
+import { boardStaffOrder } from "../staffOrder.js";
 
 const START_HOUR = 11;
 const END_HOUR = 24; // 表示ラベルは 11〜23
@@ -252,33 +253,11 @@ export default function TimeBoardGrid({
     return map;
   }, [attendance, date]);
 
-  // 出勤するスタッフ = 本日シフトのあるスタッフ ∪ 本日予約が入っているスタッフ（早い順）
-  const staffIdsToday = useMemo(() => {
-    const earliest = {};
-    for (const s of todaysShifts) {
-      const m = toMin(s.start);
-      if (earliest[s.staffId] === undefined || m < earliest[s.staffId]) earliest[s.staffId] = m;
-    }
-    for (const r of records) {
-      if (!r.staffId || !r.startTime) continue;
-      const m = toMin(r.startTime);
-      if (earliest[r.staffId] === undefined || m < earliest[r.staffId]) earliest[r.staffId] = m;
-    }
-    // 並び順は「シフト開始時刻」が第一優先。
-    // 同じシフト開始時刻のメンバー内でのみ、実際の出勤打刻が早い人を上に持ってくる。
-    // （15時シフトの人が早く来ても、11時シフトの人を追い越すことはない）
-    return Object.entries(earliest)
-      .sort((a, b) => {
-        if (a[1] !== b[1]) return a[1] - b[1];
-        const aIn = attendanceMap[a[0]]?.checkInTime;
-        const bIn = attendanceMap[b[0]]?.checkInTime;
-        if (aIn && bIn) return toMin(aIn) - toMin(bIn);
-        if (aIn) return -1; // 出勤済みは未出勤より上
-        if (bIn) return 1;
-        return 0;
-      })
-      .map(([id]) => id);
-  }, [todaysShifts, records, attendanceMap]);
+  // 出勤するスタッフ = 本日シフトのあるスタッフ ∪ 本日予約が入っているスタッフ（並び順は staffOrder.js）
+  const staffIdsToday = useMemo(
+    () => boardStaffOrder({ staff, shifts: todaysShifts, records, attendance, date }),
+    [staff, todaysShifts, records, attendance, date],
+  );
 
   // スタッフごとの予約一覧 ＋ 移動ブロック ＋ シフト外（灰色）区間
   const dataByStaff = useMemo(() => {

@@ -8,6 +8,7 @@ import TimeBoardGrid from "../components/TimeBoardGrid.jsx";
 import TimeInput1 from "../components/TimeInput1.jsx";
 import TimeInput10 from "../components/TimeInput10.jsx";
 import { overlayClose } from "../modalUtils.js";
+import { boardStaffOrder, sortStaff } from "../staffOrder.js";
 
 const TB_WEEK_LABEL = ["日", "月", "火", "水", "木", "金", "土"];
 // "YYYY-MM-DD" 文字列から曜日ラベルを返す
@@ -168,8 +169,16 @@ export default function TimeBoard() {
     () => new Set(shifts.filter((s) => s.date === date).map((s) => s.staffId)),
     [shifts, date],
   );
+  // 担当の選択欄は、タイムボードの行と同じ順番で出す
+  const staffOrder = boardStaffOrder({
+    staff,
+    shifts: shifts.filter((s) => s.date === date),
+    records,
+    attendance,
+    date,
+  });
   const assignableStaff = (r) =>
-    sortByOrder(staff).filter((s) => s.active && (workingStaffIds.has(s.id) || s.id === r?.staffId));
+    sortStaff(staff, staffOrder).filter((s) => s.active && (workingStaffIds.has(s.id) || s.id === r?.staffId));
 
   // その日・未対応のマッサージ予約申請だけをタイムボードの「予約申請」欄に表示する
   const pendingBookingRequests = useMemo(
@@ -1089,6 +1098,7 @@ export default function TimeBoard() {
           coupons={coupons}
           extensions={extensions}
           workingStaffIds={workingStaffIds}
+          staffOrder={staffOrder}
           onClose={() => setNewOpen(false)}
           onSaved={(saved) => {
             pushUndo({ type: "create", record: saved });
@@ -1178,6 +1188,7 @@ export default function TimeBoard() {
           date={date}
           staff={staff}
           assignableStaffIds={workingStaffIds}
+          staffOrder={staffOrder}
           editing={breakModal.editing}
           onClose={() => setBreakModal(null)}
           onSaved={(saved) => {

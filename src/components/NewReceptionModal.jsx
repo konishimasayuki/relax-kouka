@@ -2,6 +2,7 @@ import { useState } from "react";
 import { PAYMENTS, api, sortByOrder, staffDisplayName } from "../api.js";
 import TimeInput10 from "./TimeInput10.jsx";
 import { overlayClose } from "../modalUtils.js";
+import { sortStaff } from "../staffOrder.js";
 
 function emptyForm(date, storeId) {
   return {
@@ -63,6 +64,7 @@ export default function NewReceptionModal({
   coupons = [],
   extensions = [],
   workingStaffIds,
+  staffOrder,
   onClose,
   onSaved,
 }) {
@@ -72,7 +74,7 @@ export default function NewReceptionModal({
   const menusFor = () => sortByOrder(menus.filter((m) => m.storeId === form.storeId));
   const optionsFor = () => sortByOrder(options.filter((o) => o.storeId === form.storeId));
   const extensionsFor = () => sortByOrder(extensions.filter((e) => e.storeId === form.storeId));
-  const assignable = sortByOrder(staff).filter((s) => s.active && workingStaffIds.has(s.id));
+  const assignable = sortStaff(staff, staffOrder).filter((s) => s.active && workingStaffIds.has(s.id));
 
   // コース料金＋オプション料金－クーポン割引額（0円未満にはしない）
   const computeAmount = (menuId, optionId, couponId, extensionId) => {

@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { api, sortByOrder } from "../api.js";
+import { api } from "../api.js";
 import TimeInput10 from "./TimeInput10.jsx";
 import { overlayClose } from "../modalUtils.js";
+import { sortStaff } from "../staffOrder.js";
 
 function emptyBreak(date, staffId) {
   return { id: "", date, staffId: staffId || "", start: "13:00", end: "13:30" };
@@ -11,13 +12,14 @@ function emptyBreak(date, staffId) {
  * 休憩の追加・編集モーダル。
  * props: date, staff(全スタッフ), assignableStaffIds(Set, その日出勤中のみ), editing(既存の休憩 or null), onClose(), onSaved(rec), onDeleted(id)
  */
-export default function BreakModal({ date, staff, assignableStaffIds, editing, onClose, onSaved, onDeleted }) {
+export default function BreakModal({ date, staff, assignableStaffIds,
+  staffOrder, editing, onClose, onSaved, onDeleted }) {
   const [form, setForm] = useState(() =>
     editing ? { ...editing } : emptyBreak(date, [...assignableStaffIds][0]),
   );
   const [busy, setBusy] = useState(false);
 
-  const workers = sortByOrder(staff).filter((s) => s.active && assignableStaffIds.has(s.id));
+  const workers = sortStaff(staff, staffOrder).filter((s) => s.active && assignableStaffIds.has(s.id));
 
   const save = async () => {
     if (!form.staffId) return alert("スタッフを選択してください");

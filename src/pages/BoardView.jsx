@@ -6,6 +6,7 @@ import TimeInput10 from "../components/TimeInput10.jsx";
 import Login from "./Login.jsx";
 import { loadSession, saveSession } from "../session.js";
 import { overlayClose } from "../modalUtils.js";
+import { boardStaffOrder, sortStaff } from "../staffOrder.js";
 
 const REFRESH_MS = 20000;
 
@@ -86,8 +87,16 @@ export default function BoardView() {
     () => new Set(shifts.filter((s) => s.date === date).map((s) => s.staffId)),
     [shifts, date],
   );
+  // 担当の選択欄は、タイムボードの行と同じ順番で出す
+  const staffOrder = boardStaffOrder({
+    staff,
+    shifts: shifts.filter((s) => s.date === date),
+    records,
+    attendance,
+    date,
+  });
   const assignableStaff = (r) =>
-    sortByOrder(staff).filter((s) => s.active && (workingStaffIds.has(s.id) || s.id === r?.staffId));
+    sortStaff(staff, staffOrder).filter((s) => s.active && (workingStaffIds.has(s.id) || s.id === r?.staffId));
 
   const menusFor = (r) => sortByOrder(menus.filter((m) => m.storeId === r?.storeId));
   const optionsFor = (r) => sortByOrder(options.filter((o) => o.storeId === r?.storeId));
